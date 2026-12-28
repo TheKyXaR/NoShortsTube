@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView go=text("⌕",28,primaryText,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->search());search.addView(go,new LinearLayout.LayoutParams(dp(48),dp(44)));searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
         HorizontalScrollView hsv=new HorizontalScrollView(this);hsv.setHorizontalScrollBarEnabled(false);hsv.setBackgroundColor(surfaceBg);LinearLayout chips=new LinearLayout(this);chips.setPadding(dp(12),0,dp(12),dp(10));
-        for(String[] category:VIDEO_CATEGORIES){String id=category[1];addChip(chips,category[0],()->loadPopular(id.isEmpty()?null:id));}
+        for(String[] category:VIDEO_CATEGORIES){String id=category[1];addChip(chips,category[0],()->{if("28".equals(id))searchFor("technology");else loadPopular(id.isEmpty()?null:id);});}
         hsv.addView(chips);root.addView(hsv);
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(1);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(dp(8),dp(8),dp(8),dp(8));nav.setBackgroundColor(navBg);
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
     private void searchFor(String q){requestVideos("search",q,null);}
     private void loadPopular(){loadPopular(null);}
     private void loadPopular(String categoryId){selectedCategoryId=categoryId;popularFeed.clear();popularFeedLoaded=false;requestVideos("popular","",null);}
-    private void loadChannel(String channelId,String title){requestVideos("channel",title,channelId);}
+    private void loadChannel(String channelId,String title){uploadsPlaylistId="";requestVideos("channel",title,channelId);}
     private void status(String s){list.removeAllViews();TextView t=text(s,15,secondaryText,false);t.setPadding(dp(18),dp(25),dp(18),dp(25));list.addView(t);}
     
     private void authorize(String action){
@@ -274,7 +274,7 @@ public class MainActivity extends Activity {
     private String videoPageUrl(String mode,String query,String channelId,String pageToken)throws Exception{
         String base;
         if(mode.equals("popular")){
-            base="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=10"+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
+            base="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=50"+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
         }else if(mode.equals("channel")){
             if(uploadsPlaylistId.isEmpty()){
                 JSONObject channelData=getJson("https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id="+enc(channelId)+"&key="+enc(apiKey),false);
@@ -303,6 +303,27 @@ public class MainActivity extends Activity {
         status("Завантаження сторінки "+targetPage+"…");
         final String mode=currentMode,query=currentQuery,channelId=currentChannelId;
         executor.execute(()->{try{
+            if("popular".equals(mode)&&selectedCategoryId==null){
+                ArrayList<Video> mixed=new ArrayList<>();HashSet<String> seen=new HashSet<>();
+                String[] chartCategories={"10","20","1"};
+                for(String categoryId:chartCategories){
+                    String chartUrl="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&videoCategoryId="+categoryId+"&maxResults=50&key="+enc(apiKey);
+                    JSONObject chart=getJson(chartUrl,false);JSONArray chartItems=chart.optJSONArray("items");
+                    if(chartItems==null)continue;
+                    for(int i=0;i<chartItems.length();i++){
+                        JSONObject item=chartItems.getJSONObject(i);String id=item.optString("id");
+                        if(id.isEmpty()||!seen.add(id))continue;
+                        JSONObject sn=item.optJSONObject("snippet"),cd=item.optJSONObject("contentDetails");
+                        Video v=new Video();v.id=id;v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");
+                        JSONObject th=sn==null?null:sn.optJSONObject("thumbnails"),medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");v.duration=cd==null?0:durationSeconds(cd.optString("duration"));
+                        boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String desc=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(desc.contains("#shorts")||desc.contains("#short"));
+                        if(!shortByTime&&!shortByTag)mixed.add(v);
+                    }
+                }
+                final ArrayList<Video> homeResults=mixed;
+                handler.post(()->{currentPage=1;popularFeed.clear();popularFeed.addAll(homeResults);popularFeedLoaded=true;if(popularFeed.isEmpty())status("YouTube не повернув достатньо довгих популярних відео. Спробуй зменшити фільтр тривалості в налаштуваннях.");else renderPageSlice();});
+                return;
+            }
             String token="",next="";JSONObject data=null;
             for(int p=1;p<=targetPage;p++){
                 data=getJson(videoPageUrl(mode,query,channelId,token),false);
@@ -399,7 +420,7 @@ public class MainActivity extends Activity {
     }
 
     private void render(ArrayList<Video> videos){
-        list.removeAllViews();if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Зміни параметри Shorts у налаштуваннях.");renderPageControls();return;}
+        list.removeAllViews();if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Перевір фільтр тривалості та #Shorts у налаштуваннях.");renderPageControls();return;}
         for(Video v:videos){
             LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setBackgroundColor(surfaceBg);card.setPadding(dp(12),dp(8),dp(12),dp(14));
             FrameLayout thumbFrame=new FrameLayout(this);thumbFrame.setBackground(bg(chipBg,12));
