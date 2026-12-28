@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private int maxShortSeconds=180;
     private boolean filterHashtag=true;
     private boolean darkTheme=false;
+    private boolean googleLoggedOut=true;
     private String selectedCategoryId=null;
     private final HashSet<String> subscribedChannelIds=new HashSet<>();
     private final HashMap<String,String> subscriptionIds=new HashMap<>();
@@ -61,6 +62,7 @@ public class MainActivity extends Activity {
         applyPalette();
         apiKey=getSharedPreferences(PREF,0).getString(KEY,"");
         googleAccountEmail=getSharedPreferences(PREF,0).getString("google_account_email","");
+        googleLoggedOut=!getSharedPreferences(PREF,0).getBoolean("oauth_connected",false);
         maxShortSeconds=getSharedPreferences(PREF,0).getInt("max_short_seconds",180);
         filterHashtag=getSharedPreferences(PREF,0).getBoolean("filter_hashtag",true);
         subscribedChannelIds.addAll(getSharedPreferences(PREF,0).getStringSet("subscribed_channel_ids",new HashSet<>()));
@@ -160,6 +162,7 @@ public class MainActivity extends Activity {
                 getSharedPreferences(PREF,0).edit().putString("google_account_email", googleAccountEmail).apply();
             }
         } catch (Exception ignored) { }
+        googleLoggedOut=false;
         getSharedPreferences(PREF,0).edit().putBoolean("oauth_connected",true).apply();
         String action=pendingAction;pendingAction="";
         if("subscriptions".equals(action)) fetchSubscriptions();
@@ -197,34 +200,33 @@ public class MainActivity extends Activity {
     private void logoutGoogle(TextView accountButton){
         googleAccountEmail=getSharedPreferences(PREF,0).getString("google_account_email",googleAccountEmail);
         final String email=googleAccountEmail;
+        googleLoggedOut=true;
         clearLocalGoogleSession();
         subscribedChannelIds.clear();subscriptionIds.clear();
-        getSharedPreferences(PREF,0).edit().remove("subscribed_channel_ids").apply();
+        getSharedPreferences(PREF,0).edit().remove("subscribed_channel_ids").putBoolean("oauth_connected",false).apply();
         if(accountButton!=null)accountButton.setText("Увійти");
-        Toast.makeText(this,"Вихід із Google виконано в NoShortsTube.",Toast.LENGTH_SHORT).show();
-        if(email==null||email.isEmpty())return;
+        if(list!=null)list.removeAllViews();
+        status("Вихід виконано. Для роботи з підписками потрібно увійти знову.");
+        if(email==null||email.isEmpty()){
+            Toast.makeText(this,"Локальну сесію завершено. Google не повернув email акаунта, тому відкликання дозволу не підтверджено.",Toast.LENGTH_LONG).show();
+            return;
+        }
         try{
             RevokeAccessRequest request=RevokeAccessRequest.builder()
                     .setAccount(new Account(email,"com.google"))
                     .setScopes(Collections.singletonList(new Scope(SCOPE_YOUTUBE)))
                     .build();
             Identity.getAuthorizationClient(this).revokeAccess(request)
-                    .addOnSuccessListener(v->Toast.makeText(this,"Дозвіл NoShortsTube відкликано в Google.",Toast.LENGTH_SHORT).show())
-                    .addOnFailureListener(e->Toast.makeText(this,"Локальний вихід виконано. Google не підтвердив відкликання дозволу: "+e.getMessage(),Toast.LENGTH_LONG).show());
-        }catch(Exception e){Toast.makeText(this,"Локальний вихід виконано. Не вдалося відкликати дозвіл Google: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+                    .addOnSuccessListener(v->Toast.makeText(this,"Доступ NoShortsTube до YouTube відкликано.",Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(e->Toast.makeText(this,"Локальний вихід виконано, але Google не відкликав дозвіл: "+e.getMessage(),Toast.LENGTH_LONG).show());
+        }catch(Exception e){
+            Toast.makeText(this,"Локальний вихід виконано, помилка відкликання дозволу: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        }
     }
 
-    private void clearLocalGoogleSession(){
-        accessToken="";
-        googleAccountEmail="";
-        getSharedPreferences(PREF,0).edit()
-                .putBoolean("oauth_connected",false)
-                .remove("google_account_email")
-                .apply();
-    }
-
-    private void loadSubscriptions(){status("Підключення до Google / YouTube…");authorize("subscriptions");}
+    private void loadSubscriptions(){if(googleLoggedOut){status("Спочатку увійди в Google.");return;}status("Підключення до Google / YouTube…");authorize("subscriptions");}
     private void fetchSubscriptions(){
+        if(googleLoggedOut||accessToken.isEmpty()){status("Немає активної авторизації Google. Натисни «Увійти».");return;}
         status("Завантажую підписки…");executor.execute(()->{try{
             ArrayList<Channel> channels=new ArrayList<>();String pageToken="";
             do{
@@ -258,6 +260,7 @@ public class MainActivity extends Activity {
     }
 
     private void unsubscribe(Channel channel){
+        if(googleLoggedOut||accessToken.isEmpty()){status("Щоб відписатися, спочатку увійди в Google.");return;}
         String subId=channel.subscriptionId;
         if(subId==null||subId.isEmpty())subId=subscriptionIds.get(channel.id);
         if(subId==null||subId.isEmpty()){status("Не вдалося визначити ID підписки. Онови список підписок.");return;}
@@ -391,11 +394,12 @@ public class MainActivity extends Activity {
     }
 
     private void subscribe(String channelId){
+        if(googleLoggedOut||accessToken.isEmpty()){status("Щоб підписатися, спочатку увійди в Google.");return;}
         if(channelId==null||channelId.isEmpty()){status("Не вдалося визначити канал.");return;}
         if(subscribedChannelIds.contains(channelId)){status("Ти вже підписаний на цей канал.");return;}
         pendingChannelId=channelId;authorize("subscribe");
     }
-    private void performSubscribe(String channelId){executor.execute(()->{try{
+    private void performSubscribe(String channelId){if(googleLoggedOut||accessToken.isEmpty()){status("Немає активної авторизації Google. Увійди знову.");return;}executor.execute(()->{try{
         boolean alreadySubscribed=subscribedChannelIds.contains(channelId);String pageToken="";
         while(!alreadySubscribed){
             String checkUrl="https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50"+(pageToken.isEmpty()?"":"&pageToken="+enc(pageToken));
