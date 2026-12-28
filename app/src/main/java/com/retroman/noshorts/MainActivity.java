@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
         root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(pageBg);setContentView(root);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(16),dp(10),dp(12),dp(10));bar.setBackgroundColor(surfaceBg);
         TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));
+        TextView refresh=text("⟳",27,primaryText,true);refresh.setGravity(Gravity.CENTER);refresh.setOnClickListener(v->loadPopular(selectedCategoryId));bar.addView(refresh,new LinearLayout.LayoutParams(dp(42),dp(42)));
         TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->authorize("signin"));bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
         TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
         LinearLayout search=new LinearLayout(this);search.setPadding(dp(12),dp(5),dp(12),dp(10));search.setGravity(Gravity.CENTER_VERTICAL);search.setBackgroundColor(surfaceBg);
@@ -328,9 +329,18 @@ public class MainActivity extends Activity {
         pendingChannelId=channelId;authorize("subscribe");
     }
     private void performSubscribe(String channelId){executor.execute(()->{try{
-        JSONObject existing=getJson("https://www.googleapis.com/youtube/v3/subscriptions?part=id&mine=true&forChannelId="+enc(channelId)+"&maxResults=1",true);
-        JSONArray existingItems=existing.optJSONArray("items");
-        if(existingItems!=null&&existingItems.length()>0){
+        boolean alreadySubscribed=subscribedChannelIds.contains(channelId);String pageToken="";
+        while(!alreadySubscribed){
+            String checkUrl="https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50"+(pageToken.isEmpty()?"":"&pageToken="+enc(pageToken));
+            JSONObject existing=getJson(checkUrl,true);JSONArray existingItems=existing.optJSONArray("items");
+            if(existingItems!=null)for(int i=0;i<existingItems.length();i++){
+                JSONObject sn=existingItems.getJSONObject(i).optJSONObject("snippet"),rid=sn==null?null:sn.optJSONObject("resourceId");
+                if(rid!=null&&channelId.equals(rid.optString("channelId"))){alreadySubscribed=true;break;}
+            }
+            if(alreadySubscribed)break;pageToken=existing.optString("nextPageToken","");
+            if(pageToken.isEmpty())break;
+        }
+        if(alreadySubscribed){
             subscribedChannelIds.add(channelId);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
             handler.post(()->status("Ти вже підписаний на цей канал."));return;
         }
