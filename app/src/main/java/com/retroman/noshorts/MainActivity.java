@@ -387,7 +387,18 @@ public class MainActivity extends Activity {
                     else renderPageSlice();
                 }else {totalPages=resolvedTotalPages;render(result);}
             });
-        }catch(Exception e){handler.post(()->status("Помилка завантаження сторінки "+targetPage+": "+e.getMessage()));}});
+        }catch(Exception e){String message=videoRequestErrorMessage(e);handler.post(()->status(message));}});
+    }
+
+    private String videoRequestErrorMessage(Exception error){
+        String details=error==null?"":String.valueOf(error.getMessage());
+        String lower=details.toLowerCase(Locale.ROOT);
+        if(lower.contains("http 429")||lower.contains("quotaexceeded")||
+                lower.contains("rate_limit_exceeded")||lower.contains("search queries per day")||
+                lower.contains("defaultsearchlistperdayperproject")){
+            return "Ліміт пошукових запитів YouTube API на сьогодні вичерпано (100 запитів/день).\n\nБляха, розходимось до оновлення ліміту. Пошук і схожі відео поки відпочивають.";
+        }
+        return "Не вдалося завантажити сторінку "+currentPage+".\n\n"+details;
     }
 
     private void renderPageSlice(){
