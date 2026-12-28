@@ -303,10 +303,11 @@ public class MainActivity extends Activity {
         status("Завантаження сторінки "+targetPage+"…");
         final String mode=currentMode,query=currentQuery,channelId=currentChannelId;
         executor.execute(()->{try{
-            if("popular".equals(mode)&&selectedCategoryId==null){
-                ArrayList<Video> mixed=new ArrayList<>();HashSet<String> seen=new HashSet<>();
-                String[] chartCategories={"10","20","1"};
+            if("popular".equals(mode)){
+                ArrayList<ArrayList<Video>> chartLists=new ArrayList<>();HashSet<String> seen=new HashSet<>();
+                String[] chartCategories=selectedCategoryId==null?new String[]{"10","20","1"}:new String[]{selectedCategoryId};
                 for(String categoryId:chartCategories){
+                    ArrayList<Video> categoryVideos=new ArrayList<>();
                     String chartUrl="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&videoCategoryId="+categoryId+"&maxResults=50&key="+enc(apiKey);
                     JSONObject chart=getJson(chartUrl,false);JSONArray chartItems=chart.optJSONArray("items");
                     if(chartItems==null)continue;
@@ -317,9 +318,13 @@ public class MainActivity extends Activity {
                         Video v=new Video();v.id=id;v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");
                         JSONObject th=sn==null?null:sn.optJSONObject("thumbnails"),medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");v.duration=cd==null?0:durationSeconds(cd.optString("duration"));
                         boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String desc=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(desc.contains("#shorts")||desc.contains("#short"));
-                        if(!shortByTime&&!shortByTag)mixed.add(v);
+                        if(!shortByTime&&!shortByTag)categoryVideos.add(v);
                     }
+                    chartLists.add(categoryVideos);
                 }
+                ArrayList<Video> mixed=new ArrayList<>();
+                int maxInCategory=0;for(ArrayList<Video> categoryVideos:chartLists)maxInCategory=Math.max(maxInCategory,categoryVideos.size());
+                for(int index=0;index<maxInCategory;index++)for(ArrayList<Video> categoryVideos:chartLists)if(index<categoryVideos.size())mixed.add(categoryVideos.get(index));
                 final ArrayList<Video> homeResults=mixed;
                 handler.post(()->{currentPage=1;popularFeed.clear();popularFeed.addAll(homeResults);popularFeedLoaded=true;if(popularFeed.isEmpty())status("YouTube не повернув достатньо довгих популярних відео. Спробуй зменшити фільтр тривалості в налаштуваннях.");else renderPageSlice();});
                 return;
