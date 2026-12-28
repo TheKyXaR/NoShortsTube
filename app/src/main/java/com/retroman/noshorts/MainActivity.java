@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         filterHashtag=getSharedPreferences(PREF,0).getBoolean("filter_hashtag",true);
         subscribedChannelIds.addAll(getSharedPreferences(PREF,0).getStringSet("subscribed_channel_ids",new HashSet<>()));
         build();
-        if(apiKey.isEmpty()) showSetup(); else loadPopular();
+        if(apiKey.isEmpty()) showSetup(); else loadSubscriptions();
     }
 
     private void applyPalette(){
@@ -88,21 +88,12 @@ public class MainActivity extends Activity {
         root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(pageBg);setContentView(root);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(16),dp(10),dp(12),dp(10));bar.setBackgroundColor(surfaceBg);
         TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));
-        TextView refresh=text("⟳",27,primaryText,true);refresh.setGravity(Gravity.CENTER);refresh.setOnClickListener(v->loadPopular(selectedCategoryId));bar.addView(refresh,new LinearLayout.LayoutParams(dp(42),dp(42)));
         TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->{if(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false))new AlertDialog.Builder(this).setTitle("Google").setMessage(googleAccountEmail.isEmpty()?"Підключений Google-акаунт":"Підключено: "+googleAccountEmail).setNegativeButton("Закрити",null).setPositiveButton("Вийти",(d,w)->logoutGoogle(account)).show();else authorize("signin");});bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
         TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
         LinearLayout search=new LinearLayout(this);search.setPadding(dp(12),dp(5),dp(12),dp(10));search.setGravity(Gravity.CENTER_VERTICAL);search.setBackgroundColor(surfaceBg);
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView go=text("⌕",28,primaryText,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->search());search.addView(go,new LinearLayout.LayoutParams(dp(48),dp(44)));searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
-        HorizontalScrollView hsv=new HorizontalScrollView(this);hsv.setHorizontalScrollBarEnabled(false);hsv.setBackgroundColor(surfaceBg);LinearLayout chips=new LinearLayout(this);chips.setPadding(dp(12),0,dp(12),dp(10));
-        for(String[] category:VIDEO_CATEGORIES){String id=category[1];addChip(chips,category[0],()->{if("28".equals(id)){selectedCategoryId=null;searchFor("technology");}else loadPopular(id.isEmpty()?null:id);});}
-        hsv.addView(chips);root.addView(hsv);
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(1);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(dp(8),dp(8),dp(8),dp(8));nav.setBackgroundColor(navBg);
-        addNav(nav,"⌂","Стрічка",()->loadPopular());
-        addNav(nav,"▣","Підписки",()->loadSubscriptions());
-        addNav(nav,"⚙","Налаштування",()->showSetup());
-        root.addView(nav);
     }
 
     private void addChip(LinearLayout p,String label,Runnable r){
@@ -128,7 +119,7 @@ public class MainActivity extends Activity {
             filterHashtag=hashtag.isChecked();boolean newDark=themeSwitch.isChecked();
             getSharedPreferences(PREF,0).edit().putString(KEY,apiKey).putInt("max_short_seconds",maxShortSeconds).putBoolean("filter_hashtag",filterHashtag).putBoolean("dark_theme",newDark).apply();
             if(newDark!=darkTheme){recreate();return;}
-            if(!apiKey.isEmpty())loadPopular();
+            if(!apiKey.isEmpty())loadSubscriptions();
         }).setNeutralButton("Від'єднати Google",(d,w)->disconnectGoogle()).setNegativeButton("Скасувати",null).show();
     }
 
