@@ -230,9 +230,10 @@ public class MainActivity extends Activity {
 
     private void requestVideos(String mode,String query,String channelId){
         if(apiKey.isEmpty()){showSetup();return;}status("Завантаження відео…");
+        final String categoryIdForRequest=selectedCategoryId;
         executor.execute(()->{try{
             String first;
-            if(mode.equals("popular")) first="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=30"+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
+            if(mode.equals("popular")) first="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=30"+(categoryIdForRequest==null?"":"&videoCategoryId="+enc(categoryIdForRequest))+"&key="+enc(apiKey);
             else if(mode.equals("channel")) first="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&channelId="+enc(channelId)+"&maxResults=25&key="+enc(apiKey);
             else first="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25&q="+enc(query)+"&key="+enc(apiKey);
             JSONObject data=getJson(first,false);JSONArray raw=data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();StringBuilder ids=new StringBuilder();
