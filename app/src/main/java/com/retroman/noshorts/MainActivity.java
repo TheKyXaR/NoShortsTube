@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
     private void build(){
         root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(pageBg);setContentView(root);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(16),dp(10),dp(12),dp(10));bar.setBackgroundColor(surfaceBg);
-        TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));
+        TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));logo.setOnClickListener(v->openSubscriptionsHome());
         TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->{if(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false))new AlertDialog.Builder(this).setTitle("Google").setMessage(googleAccountEmail.isEmpty()?"Підключений Google-акаунт":"Підключено: "+googleAccountEmail).setNegativeButton("Закрити",null).setPositiveButton("Вийти",(d,w)->logoutGoogle(account)).show();else authorize("signin");});bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
         TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
         LinearLayout search=new LinearLayout(this);search.setPadding(dp(12),dp(5),dp(12),dp(10));search.setGravity(Gravity.CENTER_VERTICAL);search.setBackgroundColor(surfaceBg);
@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
         String action=pendingAction;pendingAction="";
         if("subscriptions".equals(action)) fetchSubscriptions();
         else if("subscribe".equals(action)) performSubscribe(pendingChannelId);
-        else if("signin".equals(action)) status("Google-акаунт авторизовано. Відкрий «Підписки», щоб завантажити свої канали.");
+        else if("signin".equals(action)) fetchSubscriptions();
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
@@ -227,7 +227,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void loadSubscriptions(){if(googleLoggedOut){status("Спочатку увійди в Google.");return;}status("Підключення до Google / YouTube…");authorize("subscriptions");}
+    private void openSubscriptionsHome(){\n        if(googleLoggedOut||accessToken.isEmpty()){\n            if(googleLoggedOut)status("Увійди в Google, щоб завантажити свої підписки.");\n            else fetchSubscriptions();\n            if(googleLoggedOut)authorize("subscriptions");\n            return;\n        }\n        fetchSubscriptions();\n    }\n\n    private void loadSubscriptions(){\n        if(googleLoggedOut){status("Спочатку увійди в Google.");return;}\n        status("Підключення до Google / YouTube…");\n        authorize("subscriptions");\n    }
     private void fetchSubscriptions(){
         if(googleLoggedOut||accessToken.isEmpty()){status("Немає активної авторизації Google. Натисни «Увійти».");return;}
         status("Завантажую підписки…");executor.execute(()->{try{
