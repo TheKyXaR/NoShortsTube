@@ -195,6 +195,18 @@ public class MainActivity extends Activity {
     }
 
 
+    private void clearLocalGoogleSession(){
+        accessToken="";
+        googleAccountEmail="";
+        pendingAction="";
+        pendingChannelId="";
+        getSharedPreferences(PREF,0).edit()
+                .remove("google_account_email")
+                .putBoolean("oauth_connected",false)
+                .remove("subscribed_channel_ids")
+                .apply();
+    }
+
     private void disconnectGoogle(){logoutGoogle(null);}
 
     private void logoutGoogle(TextView accountButton){
