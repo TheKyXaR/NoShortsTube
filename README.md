@@ -1,4 +1,4 @@
-# NoShorts YouTube — Android prototype v1.1.4
+# NoShorts YouTube — Android prototype v1.2.0
 
 Android app (Java) with a YouTube-like feed, search, embedded playback, Google OAuth authorization, the signed-in user's subscriptions, subscribe actions, and configurable Shorts heuristics.
 
@@ -10,7 +10,15 @@ Android app (Java) with a YouTube-like feed, search, embedded playback, Google O
 - Subscribe to a channel from a video card (`subscriptions.insert`).
 - Configurable filter threshold in seconds (0 disables duration filtering; default 180 seconds).
 - Optional filtering for `#shorts` / `#short` in title or description.
-- YouTube embedded player for playback.
+- YouTube embedded player for in-app playback (subject to YouTube embedding restrictions).
+- Video duration badges on feed cards (`m:ss` / `h:mm:ss`).
+- Light and dark themes with a persistent toggle in Settings.
+- Bottom navigation: Feed, Subscriptions, Settings; search remains in the top search field.
+- Popular-video categories: Home, Music (YouTube category 10), Gaming (20), and Science & Technology (28).
+
+## Categories and playback
+
+The category chips filter the popular feed using YouTube Data API `videoCategoryId`. The Home chip requests the general popular feed. Search results are not category-filtered. Playback opens an embedded YouTube IFrame player inside the app; some videos cannot be embedded because of the uploader's settings or YouTube restrictions.
 
 ## Important Shorts limitation
 
