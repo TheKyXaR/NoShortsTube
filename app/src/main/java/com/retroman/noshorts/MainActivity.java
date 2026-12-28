@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private final HashSet<String> subscribedChannelIds=new HashSet<>();
     private final HashMap<String,String> subscriptionIds=new HashMap<>();
     private String currentMode="popular", currentQuery="", currentChannelId="", nextPageToken="";
-    private int currentPage=1;
+    private int currentPage=1, totalPages=1;
     private final ArrayList<Video> popularFeed=new ArrayList<>();
     private boolean popularFeedLoaded=false;
     private String uploadsPlaylistId="";
@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(16),dp(10),dp(12),dp(10));bar.setBackgroundColor(surfaceBg);
         TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));
         TextView refresh=text("⟳",27,primaryText,true);refresh.setGravity(Gravity.CENTER);refresh.setOnClickListener(v->loadPopular(selectedCategoryId));bar.addView(refresh,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->authorize("signin"));bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
+        TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->{if(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false))new AlertDialog.Builder(this).setTitle("Google").setMessage(googleAccountEmail.isEmpty()?"Підключений Google-акаунт":"Підключено: "+googleAccountEmail).setNegativeButton("Закрити",null).setPositiveButton("Вийти",(d,w)->logoutGoogle(account)).show();else authorize("signin");});bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
         TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
         LinearLayout search=new LinearLayout(this);search.setPadding(dp(12),dp(5),dp(12),dp(10));search.setGravity(Gravity.CENTER_VERTICAL);search.setBackgroundColor(surfaceBg);
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
@@ -191,21 +191,26 @@ public class MainActivity extends Activity {
     }
 
 
-    private void disconnectGoogle(){
-        googleAccountEmail = getSharedPreferences(PREF,0).getString("google_account_email", googleAccountEmail);
-        if (googleAccountEmail == null || googleAccountEmail.isEmpty()) {
-            clearLocalGoogleSession();
-            status("Локальне підключення Google від'єднано. Щоб відкликати дозвіл повністю, увійди знову та повтори від'єднання.");
-            return;
-        }
-        RevokeAccessRequest request=RevokeAccessRequest.builder()
-                .setAccount(new Account(googleAccountEmail, "com.google"))
-                .setScopes(Collections.singletonList(new Scope(SCOPE_YOUTUBE)))
-                .build();
-        Identity.getAuthorizationClient(this).revokeAccess(request).addOnSuccessListener(v->{
-            clearLocalGoogleSession();
-            status("Доступ Google відкликано, акаунт від'єднано від NoShorts.");
-        }).addOnFailureListener(e->status("Не вдалося відкликати доступ Google: "+e.getMessage()));
+    private void disconnectGoogle(){logoutGoogle(null);}
+
+    private void logoutGoogle(TextView accountButton){
+        googleAccountEmail=getSharedPreferences(PREF,0).getString("google_account_email",googleAccountEmail);
+        final String email=googleAccountEmail;
+        clearLocalGoogleSession();
+        subscribedChannelIds.clear();subscriptionIds.clear();
+        getSharedPreferences(PREF,0).edit().remove("subscribed_channel_ids").apply();
+        if(accountButton!=null)accountButton.setText("Увійти");
+        Toast.makeText(this,"Вихід із Google виконано в NoShortsTube.",Toast.LENGTH_SHORT).show();
+        if(email==null||email.isEmpty())return;
+        try{
+            RevokeAccessRequest request=RevokeAccessRequest.builder()
+                    .setAccount(new Account(email,"com.google"))
+                    .setScopes(Collections.singletonList(new Scope(SCOPE_YOUTUBE)))
+                    .build();
+            Identity.getAuthorizationClient(this).revokeAccess(request)
+                    .addOnSuccessListener(v->Toast.makeText(this,"Дозвіл NoShortsTube відкликано в Google.",Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(e->Toast.makeText(this,"Локальний вихід виконано. Google не підтвердив відкликання дозволу: "+e.getMessage(),Toast.LENGTH_LONG).show());
+        }catch(Exception e){Toast.makeText(this,"Локальний вихід виконано. Не вдалося відкликати дозвіл Google: "+e.getMessage(),Toast.LENGTH_LONG).show();}
     }
 
     private void clearLocalGoogleSession(){
@@ -326,7 +331,7 @@ public class MainActivity extends Activity {
                 int maxInCategory=0;for(ArrayList<Video> categoryVideos:chartLists)maxInCategory=Math.max(maxInCategory,categoryVideos.size());
                 for(int index=0;index<maxInCategory;index++)for(ArrayList<Video> categoryVideos:chartLists)if(index<categoryVideos.size())mixed.add(categoryVideos.get(index));
                 final ArrayList<Video> homeResults=mixed;
-                handler.post(()->{currentPage=1;popularFeed.clear();popularFeed.addAll(homeResults);popularFeedLoaded=true;if(popularFeed.isEmpty())status("YouTube не повернув достатньо довгих популярних відео. Спробуй зменшити фільтр тривалості в налаштуваннях.");else renderPageSlice();});
+                handler.post(()->{currentPage=1;popularFeed.clear();popularFeed.addAll(homeResults);popularFeedLoaded=true;totalPages=Math.max(1,(popularFeed.size()+9)/10);if(popularFeed.isEmpty())status("YouTube не повернув достатньо довгих популярних відео. Спробуй зменшити фільтр тривалості в налаштуваннях.");else renderPageSlice();});
                 return;
             }
             String token="",next="";JSONObject data=null;
@@ -355,10 +360,10 @@ public class MainActivity extends Activity {
             handler.post(()->{
                 currentPage=targetPage;nextPageToken=nextToken;
                 if("popular".equals(mode)){
-                    popularFeed.clear();popularFeed.addAll(result);popularFeedLoaded=true;
+                    popularFeed.clear();popularFeed.addAll(result);popularFeedLoaded=true;totalPages=Math.max(1,(popularFeed.size()+9)/10);
                     if(popularFeed.isEmpty())status("YouTube не повернув популярних відео для цієї категорії. Спробуй «Головна» або зміни фільтр тривалості.");
                     else renderPageSlice();
-                }else render(result);
+                }else {JSONObject pageInfo=data==null?null:data.optJSONObject("pageInfo");totalPages=pageInfo==null?Math.max(targetPage,nextToken.isEmpty()?targetPage:targetPage+1):(int)Math.max(1,Math.ceil(pageInfo.optInt("totalResults",10)/10.0));render(result);}
             });
         }catch(Exception e){handler.post(()->status("Помилка завантаження сторінки "+targetPage+": "+e.getMessage()));}});
     }
@@ -379,7 +384,7 @@ public class MainActivity extends Activity {
         buttons.addView(previous,new LinearLayout.LayoutParams(0,-2,1));buttons.addView(next,new LinearLayout.LayoutParams(0,-2,1));previous.setEnabled(currentPage>1);next.setEnabled(!nextPageToken.isEmpty());previous.setAlpha(currentPage>1?1f:.4f);next.setAlpha(!nextPageToken.isEmpty()?1f:.4f);
         LinearLayout jump=new LinearLayout(this);jump.setGravity(Gravity.CENTER_VERTICAL);jump.setPadding(0,dp(10),0,0);EditText pageInput=new EditText(this);pageInput.setSingleLine(true);pageInput.setInputType(2);pageInput.setHint("Номер сторінки");pageInput.setTextColor(primaryText);pageInput.setHintTextColor(secondaryText);pageInput.setBackground(bg(inputBg,12));jump.addView(pageInput,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView go=text("Перейти",13,0xffd32f2f,true);go.setGravity(Gravity.CENTER);go.setPadding(dp(14),0,dp(14),0);jump.addView(go,new LinearLayout.LayoutParams(-2,dp(44)));go.setOnClickListener(v->{try{int page=Integer.parseInt(pageInput.getText().toString().trim());if(page>0&&page<=100)requestVideoPage(page);else status("Вкажи номер сторінки від 1 до 100.");}catch(Exception e){status("Вкажи коректний номер сторінки.");}});pager.addView(jump);
-        TextView current=text("Поточна сторінка: "+currentPage+("popular".equals(currentMode)?" · "+Math.max(1,(popularFeed.size()+9)/10)+" сторінок":"") ,13,secondaryText,true);current.setGravity(Gravity.CENTER);current.setPadding(0,dp(10),0,0);pager.addView(current);list.addView(pager);
+        TextView current=text("Сторінка "+currentPage+" із "+Math.max(totalPages,currentPage),13,secondaryText,true);current.setGravity(Gravity.CENTER);current.setPadding(0,dp(10),0,0);pager.addView(current);list.addView(pager);
     }
 
     private void subscribe(String channelId){
