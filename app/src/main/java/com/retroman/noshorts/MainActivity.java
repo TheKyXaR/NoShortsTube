@@ -343,13 +343,13 @@ public class MainActivity extends Activity {
         }
         if(alreadySubscribed){
             subscribedChannelIds.add(channelId);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
-            handler.post(()->status("Ти вже підписаний на цей канал."));return;
+            handler.post(()->{Toast.makeText(this,"Ти вже підписаний на цей канал.",Toast.LENGTH_SHORT).show();requestVideoPage(currentPage);});return;
         }
         URL url=new URL("https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&key="+enc(apiKey));HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Authorization","Bearer "+accessToken);c.setRequestProperty("Content-Type","application/json; charset=UTF-8");
         JSONObject body=new JSONObject();JSONObject snippet=new JSONObject();JSONObject resource=new JSONObject();resource.put("kind","youtube#channel");resource.put("channelId",channelId);snippet.put("resourceId",resource);body.put("snippet",snippet);
         try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes("UTF-8"));}
         int code=c.getResponseCode();InputStream stream=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();if(stream!=null){byte[] buf=new byte[4096];int n;while((n=stream.read(buf))>0)out.write(buf,0,n);}String response=out.toString("UTF-8");c.disconnect();
-        if(code>=200&&code<300){subscribedChannelIds.add(channelId);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();handler.post(()->status("Підписку оформлено."));}
+        if(code>=200&&code<300){subscribedChannelIds.add(channelId);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();handler.post(()->{Toast.makeText(this,"Підписку оформлено.",Toast.LENGTH_SHORT).show();requestVideoPage(currentPage);});}
         else handler.post(()->status("YouTube не дозволив оформити підписку (HTTP "+code+"): "+response));
     }catch(Exception e){handler.post(()->status("Помилка підписки: "+e.getMessage()));}});}
 
