@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private final HashSet<String> subscribedChannelIds=new HashSet<>();
     private final HashMap<String,String> subscriptionIds=new HashMap<>();
     private String currentMode="popular", currentQuery="", currentChannelId="", nextPageToken="";
-    private int currentPage=1;
+    private int currentPage=1, feedRotation=0;
     private int pageBg, surfaceBg, primaryText, secondaryText, dividerColor, chipBg, inputBg, navBg;
     private static final String[][] VIDEO_CATEGORIES = {
         {"Головна", ""},
@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
     private void search(){String q=searchBox.getText().toString().trim();if(!q.isEmpty()){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchBox.getWindowToken(),0);searchFor(q);}}
     private void searchFor(String q){requestVideos("search",q,null);}
     private void loadPopular(){loadPopular(null);}
-    private void loadPopular(String categoryId){selectedCategoryId=categoryId;requestVideos("popular","",null);}
+    private void loadPopular(String categoryId){selectedCategoryId=categoryId;feedRotation++;requestVideos("popular","",null);}
     private void loadChannel(String channelId,String title){requestVideos("channel",title,channelId);}
     private void status(String s){list.removeAllViews();TextView t=text(s,15,secondaryText,false);t.setPadding(dp(18),dp(25),dp(18),dp(25));list.addView(t);}
     
@@ -271,7 +271,8 @@ public class MainActivity extends Activity {
     private String videoPageUrl(String mode,String query,String channelId,String pageToken)throws Exception{
         String base;
         if(mode.equals("popular")){
-            String q=selectedCategoryId==null?"trending":("10".equals(selectedCategoryId)?"music":("20".equals(selectedCategoryId)?"gaming":"technology"));
+            String[] terms=selectedCategoryId==null?new String[]{"trending videos","new videos","popular videos","viral videos","latest videos","interesting videos"}:("10".equals(selectedCategoryId)?new String[]{"new music video","rock music","metal music","live music","jazz music","music performance"}:("20".equals(selectedCategoryId)?new String[]{"gaming","gameplay","new games","game review","gaming news","indie games"}:new String[]{"technology","new technology","science technology","tech review","engineering","gadgets"}));
+            String q=terms[Math.floorMod(feedRotation-1,terms.length)];
             base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&regionCode=PL&maxResults=10&q="+enc(q)+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
         }else if(mode.equals("channel")){
             base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&channelId="+enc(channelId)+"&maxResults=10&key="+enc(apiKey);
