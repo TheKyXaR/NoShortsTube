@@ -1,4 +1,4 @@
-# NoShorts YouTube — Android prototype v1.1
+# NoShorts YouTube — Android prototype v1.1.4
 
 Android app (Java) with a YouTube-like feed, search, embedded playback, Google OAuth authorization, the signed-in user's subscriptions, subscribe actions, and configurable Shorts heuristics.
 
@@ -22,14 +22,15 @@ YouTube Data API v3 does **not** expose a reliable `isShort` property or a depen
 2. Create an API key for public search/video metadata. Restrict it to YouTube Data API v3. For production, restrict it to this Android package and signing certificate where supported.
 3. Configure the OAuth consent screen. During development, add the Google account you will test with as a test user if the app is in Testing mode.
 4. Create an **OAuth client ID → Android** with package name `com.retroman.noshorts` and the SHA-1 fingerprint of the signing certificate used to install the app. For a debug build, obtain it in Android Studio/Gradle using the `signingReport` task.
-5. The app requests `https://www.googleapis.com/auth/youtube.force-ssl` because it both reads the user's subscription list and creates subscriptions. This is a sensitive YouTube scope; Google may require OAuth verification before public release. The user must explicitly grant access.
-6. Paste the API key into the app's settings. OAuth uses the Android app identity and Google Play services; no client secret belongs in the APK.
+5. If Google OAuth reports `UNREGISTERED_ON_API_CONSOLE` (status 8), verify that the Android OAuth client uses the exact package name and SHA-1 of the certificate used to install the app. A Web OAuth client ID or a mismatched SHA-1 will not fix this error.
+6. The app requests `https://www.googleapis.com/auth/youtube.force-ssl` because it both reads the user's subscription list and creates subscriptions. This is a sensitive YouTube scope; Google may require OAuth verification before public release. The user must explicitly grant access.
+7. Paste the API key into the app's settings. OAuth uses the Android app identity and Google Play services; no client secret belongs in the APK.
 
 ## Build
 
 Open the `NoShortsYouTube` folder in Android Studio (with Android Gradle Plugin 8.7.3 or compatible), allow Gradle sync, install Android SDK Platform 35, then use **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
-Dependency: `com.google.android.gms:play-services-auth:21.3.0`.
+Dependency: `com.google.android.gms:play-services-auth:22.0.0`.
 
 ## Notes
 
