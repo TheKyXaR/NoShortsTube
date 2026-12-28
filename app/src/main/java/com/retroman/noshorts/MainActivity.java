@@ -37,6 +37,10 @@ public class MainActivity extends Activity {
     private boolean filterHashtag=true;
     private boolean darkTheme=false;
     private String selectedCategoryId=null;
+    private final HashSet<String> subscribedChannelIds=new HashSet<>();
+    private final HashMap<String,String> subscriptionIds=new HashMap<>();
+    private String currentMode="popular", currentQuery="", currentChannelId="", nextPageToken="";
+    private int currentPage=1;
     private int pageBg, surfaceBg, primaryText, secondaryText, dividerColor, chipBg, inputBg, navBg;
     private static final String[][] VIDEO_CATEGORIES = {
         {"Головна", ""},
@@ -55,6 +59,7 @@ public class MainActivity extends Activity {
         apiKey=getSharedPreferences(PREF,0).getString(KEY,"");
         maxShortSeconds=getSharedPreferences(PREF,0).getInt("max_short_seconds",180);
         filterHashtag=getSharedPreferences(PREF,0).getBoolean("filter_hashtag",true);
+        subscribedChannelIds.addAll(getSharedPreferences(PREF,0).getStringSet("subscribed_channel_ids",new HashSet<>()));
         build();
         if(apiKey.isEmpty()) showSetup(); else loadPopular();
     }
@@ -211,9 +216,20 @@ public class MainActivity extends Activity {
     private void loadSubscriptions(){status("Підключення до Google / YouTube…");authorize("subscriptions");}
     private void fetchSubscriptions(){
         status("Завантажую підписки…");executor.execute(()->{try{
-            JSONObject data=getJson("https://www.googleapis.com/youtube/v3/subscriptions?part=snippet,contentDetails&mine=true&maxResults=50&order=unread",true);
-            JSONArray items=data.optJSONArray("items");ArrayList<Channel> channels=new ArrayList<>();
-            if(items!=null)for(int i=0;i<items.length();i++){JSONObject sn=items.getJSONObject(i).optJSONObject("snippet");if(sn==null)continue;JSONObject rid=sn.optJSONObject("resourceId");if(rid==null)continue;Channel c=new Channel();c.id=rid.optString("channelId");c.title=sn.optString("title");JSONObject th=sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");c.thumb=medium==null?"":medium.optString("url");if(!c.id.isEmpty())channels.add(c);}
+            ArrayList<Channel> channels=new ArrayList<>();String pageToken="";
+            do{
+                String url="https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50&order=unread"+(pageToken.isEmpty()?"":"&pageToken="+enc(pageToken));
+                JSONObject data=getJson(url,true);JSONArray items=data.optJSONArray("items");
+                if(items!=null)for(int i=0;i<items.length();i++){
+                    JSONObject item=items.getJSONObject(i),sn=item.optJSONObject("snippet");if(sn==null)continue;
+                    JSONObject rid=sn.optJSONObject("resourceId");if(rid==null)continue;
+                    Channel c=new Channel();c.subscriptionId=item.optString("id");c.id=rid.optString("channelId");c.title=sn.optString("title");
+                    JSONObject th=sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");c.thumb=medium==null?"":medium.optString("url");
+                    if(!c.id.isEmpty()){channels.add(c);subscribedChannelIds.add(c.id);subscriptionIds.put(c.id,c.subscriptionId);}
+                }
+                pageToken=data.optString("nextPageToken","");
+            }while(!pageToken.isEmpty());
+            getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
             handler.post(()->renderChannels(channels));
         }catch(Exception e){handler.post(()->status("Не вдалося завантажити підписки: "+e.getMessage()));}});
     }
@@ -221,39 +237,109 @@ public class MainActivity extends Activity {
     private void renderChannels(ArrayList<Channel> channels){
         list.removeAllViews();if(channels.isEmpty()){status("Підписок не знайдено або YouTube не повернув список.");return;}
         TextView heading=text("Мої підписки · "+channels.size(),18,primaryText,true);heading.setPadding(dp(16),dp(12),dp(16),dp(12));list.addView(heading);
-        for(Channel c:channels){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(10),dp(14),dp(10));
-            row.setBackgroundColor(surfaceBg);
+        for(Channel c:channels){
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(10),dp(14),dp(10));row.setBackgroundColor(surfaceBg);
             ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);icon.setBackground(bg(chipBg,30));row.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));if(!c.thumb.isEmpty())loadImage(c.thumb,icon);
-            TextView title=text(c.title,15,primaryText,true);title.setPadding(dp(12),0,0,0);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));row.setOnClickListener(v->loadChannel(c.id,c.title));list.addView(row);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
+            TextView title=text(c.title,15,primaryText,true);title.setPadding(dp(12),0,dp(8),0);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            TextView remove=text("Відписатися",12,0xffd32f2f,true);remove.setPadding(dp(10),dp(8),dp(10),dp(8));remove.setBackground(bg(chipBg,16));row.addView(remove);
+            row.setOnClickListener(v->loadChannel(c.id,c.title));remove.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Відписатися?").setMessage("Скасувати підписку на канал «"+c.title+"»?").setNegativeButton("Скасувати",null).setPositiveButton("Відписатися",(d,w)->unsubscribe(c)).show());
+            list.addView(row);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         }
     }
 
-    private void requestVideos(String mode,String query,String channelId){
-        if(apiKey.isEmpty()){showSetup();return;}status("Завантаження відео…");
-        final String categoryIdForRequest=selectedCategoryId;
+    private void unsubscribe(Channel channel){
+        String subId=channel.subscriptionId;
+        if(subId==null||subId.isEmpty())subId=subscriptionIds.get(channel.id);
+        if(subId==null||subId.isEmpty()){status("Не вдалося визначити ID підписки. Онови список підписок.");return;}
+        final String id=subId;
         executor.execute(()->{try{
-            String first;
-            if(mode.equals("popular")) first="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=30"+(categoryIdForRequest==null?"":"&videoCategoryId="+enc(categoryIdForRequest))+"&key="+enc(apiKey);
-            else if(mode.equals("channel")) first="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&channelId="+enc(channelId)+"&maxResults=25&key="+enc(apiKey);
-            else first="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=25&q="+enc(query)+"&key="+enc(apiKey);
-            JSONObject data=getJson(first,false);JSONArray raw=data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();StringBuilder ids=new StringBuilder();
-            if(raw!=null)for(int i=0;i<raw.length();i++){JSONObject x=raw.getJSONObject(i);JSONObject idObj=x.optJSONObject("id");String id=mode.equals("popular")?x.optString("id"):idObj==null?"":idObj.optString("videoId");if(id.isEmpty())continue;if(ids.length()>0)ids.append(",");ids.append(id);Video v=new Video();v.id=id;JSONObject sn=x.optJSONObject("snippet");v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");JSONObject th=sn==null?null:sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");if(mode.equals("popular")){JSONObject cd=x.optJSONObject("contentDetails");v.duration=cd==null?0:durationSeconds(cd.optString("duration"));}vids.add(v);}
-            if(!vids.isEmpty()&&!mode.equals("popular")){
-                JSONObject details=getJson("https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="+enc(ids.toString())+"&key="+enc(apiKey),false);JSONArray arr=details.optJSONArray("items");HashMap<String,Integer> durations=new HashMap<>();if(arr!=null)for(int i=0;i<arr.length();i++){JSONObject x=arr.getJSONObject(i);JSONObject cd=x.optJSONObject("contentDetails");durations.put(x.optString("id"),cd==null?0:durationSeconds(cd.optString("duration")));}
-                for(Video v:vids)v.duration=durations.containsKey(v.id)?durations.get(v.id):0;
-            }
-            Iterator<Video> it=vids.iterator();while(it.hasNext()){Video v=it.next();boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String text=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(text.contains("#shorts")||text.contains("#short"));if(shortByTime||shortByTag)it.remove();}
-            ArrayList<Video> result=vids;handler.post(()->render(result));
-        }catch(Exception e){handler.post(()->status("Помилка API: "+e.getMessage()+"\nПеревір API key, квоту та доступ до YouTube Data API v3."));}});
+            URL url=new URL("https://www.googleapis.com/youtube/v3/subscriptions?id="+enc(id));HttpURLConnection c=(HttpURLConnection)url.openConnection();
+            c.setRequestMethod("DELETE");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Authorization","Bearer "+accessToken);
+            int code=c.getResponseCode();InputStream stream=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();
+            if(stream!=null){byte[] buf=new byte[4096];int n;while((n=stream.read(buf))>0)out.write(buf,0,n);}String body=out.toString("UTF-8");c.disconnect();
+            if(code>=200&&code<300){subscribedChannelIds.remove(channel.id);subscriptionIds.remove(channel.id);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();handler.post(()->{status("Підписку на канал «"+channel.title+"» скасовано.");fetchSubscriptions();});}
+            else handler.post(()->status("Не вдалося відписатися (HTTP "+code+"): "+body));
+        }catch(Exception e){handler.post(()->status("Помилка відписки: "+e.getMessage()));}});
     }
 
-    private void subscribe(String channelId){if(channelId==null||channelId.isEmpty()){status("Не вдалося визначити канал.");return;}pendingChannelId=channelId;authorize("subscribe");}
+    private void requestVideos(String mode,String query,String channelId){
+        currentMode=mode;currentQuery=query==null?"":query;currentChannelId=channelId==null?"":channelId;currentPage=1;nextPageToken="";
+        requestVideoPage(1);
+    }
+
+    private String videoPageUrl(String mode,String query,String channelId,String pageToken)throws Exception{
+        String base;
+        if(mode.equals("popular")){
+            String q=selectedCategoryId==null?"trending":("10".equals(selectedCategoryId)?"music":("20".equals(selectedCategoryId)?"gaming":"technology"));
+            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&regionCode=PL&maxResults=10&q="+enc(q)+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
+        }else if(mode.equals("channel")){
+            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&channelId="+enc(channelId)+"&maxResults=10&key="+enc(apiKey);
+        }else{
+            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q="+enc(query)+"&key="+enc(apiKey);
+        }
+        return base+(pageToken==null||pageToken.isEmpty()?"":"&pageToken="+enc(pageToken));
+    }
+
+    private void requestVideoPage(int targetPage){
+        if(apiKey.isEmpty()){showSetup();return;}
+        if(targetPage<1){return;}
+        status("Завантаження сторінки "+targetPage+"…");
+        final String mode=currentMode,query=currentQuery,channelId=currentChannelId;
+        executor.execute(()->{try{
+            String token="",next="";JSONObject data=null;
+            for(int p=1;p<=targetPage;p++){
+                data=getJson(videoPageUrl(mode,query,channelId,token),false);
+                next=data.optString("nextPageToken","");
+                if(p<targetPage){if(next.isEmpty())throw new IOException("Сторінки "+targetPage+" не існує.");token=next;}
+            }
+            JSONArray raw=data==null?null:data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();StringBuilder ids=new StringBuilder();
+            if(raw!=null)for(int i=0;i<raw.length();i++){
+                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");String id=idObj==null?"":idObj.optString("videoId");
+                if(id.isEmpty())continue;ids.append(ids.length()==0?"":",").append(id);
+                Video v=new Video();v.id=id;JSONObject sn=x.optJSONObject("snippet");v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");
+                JSONObject th=sn==null?null:sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");vids.add(v);
+            }
+            if(!vids.isEmpty()){
+                JSONObject details=getJson("https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="+enc(ids.toString())+"&key="+enc(apiKey),false);
+                JSONArray arr=details.optJSONArray("items");HashMap<String,Integer> durations=new HashMap<>();
+                if(arr!=null)for(int i=0;i<arr.length();i++){JSONObject x=arr.getJSONObject(i),cd=x.optJSONObject("contentDetails");durations.put(x.optString("id"),cd==null?0:durationSeconds(cd.optString("duration")));}
+                for(Video v:vids)v.duration=durations.containsKey(v.id)?durations.get(v.id):0;
+            }
+            Iterator<Video> it=vids.iterator();while(it.hasNext()){Video v=it.next();boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String desc=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(desc.contains("#shorts")||desc.contains("#short"));if(shortByTime||shortByTag)it.remove();}
+            final String nextToken=next;final ArrayList<Video> result=vids;
+            handler.post(()->{currentPage=targetPage;nextPageToken=nextToken;render(result);});
+        }catch(Exception e){handler.post(()->status("Помилка завантаження сторінки "+targetPage+": "+e.getMessage()));}});
+    }
+
+    private void renderPageControls(){
+        LinearLayout pager=new LinearLayout(this);pager.setOrientation(1);pager.setPadding(dp(14),dp(14),dp(14),dp(18));pager.setBackgroundColor(surfaceBg);
+        LinearLayout buttons=new LinearLayout(this);buttons.setGravity(Gravity.CENTER);pager.addView(buttons);
+        TextView previous=text("← Попередня",13,primaryText,true);previous.setPadding(dp(12),dp(10),dp(12),dp(10));previous.setBackground(bg(chipBg,18));previous.setOnClickListener(v->{if(currentPage>1)requestVideoPage(currentPage-1);});
+        TextView next=text("Наступна →",13,primaryText,true);next.setPadding(dp(12),dp(10),dp(12),dp(10));next.setBackground(bg(chipBg,18));next.setOnClickListener(v->{if(!nextPageToken.isEmpty())requestVideoPage(currentPage+1);});
+        buttons.addView(previous,new LinearLayout.LayoutParams(0,-2,1));buttons.addView(next,new LinearLayout.LayoutParams(0,-2,1));previous.setEnabled(currentPage>1);next.setEnabled(!nextPageToken.isEmpty());previous.setAlpha(currentPage>1?1f:.4f);next.setAlpha(!nextPageToken.isEmpty()?1f:.4f);
+        LinearLayout jump=new LinearLayout(this);jump.setGravity(Gravity.CENTER_VERTICAL);jump.setPadding(0,dp(10),0,0);EditText pageInput=new EditText(this);pageInput.setSingleLine(true);pageInput.setInputType(2);pageInput.setHint("Номер сторінки");pageInput.setTextColor(primaryText);pageInput.setHintTextColor(secondaryText);pageInput.setBackground(bg(inputBg,12));jump.addView(pageInput,new LinearLayout.LayoutParams(0,dp(44),1));
+        TextView go=text("Перейти",13,0xffd32f2f,true);go.setGravity(Gravity.CENTER);go.setPadding(dp(14),0,dp(14),0);jump.addView(go,new LinearLayout.LayoutParams(-2,dp(44)));go.setOnClickListener(v->{try{int page=Integer.parseInt(pageInput.getText().toString().trim());if(page>0&&page<=100)requestVideoPage(page);else status("Вкажи номер сторінки від 1 до 100.");}catch(Exception e){status("Вкажи коректний номер сторінки.");}});pager.addView(jump);
+        TextView current=text("Поточна сторінка: "+currentPage,13,secondaryText,true);current.setGravity(Gravity.CENTER);current.setPadding(0,dp(10),0,0);pager.addView(current);list.addView(pager);
+    }
+
+    private void subscribe(String channelId){
+        if(channelId==null||channelId.isEmpty()){status("Не вдалося визначити канал.");return;}
+        if(subscribedChannelIds.contains(channelId)){status("Ти вже підписаний на цей канал.");return;}
+        pendingChannelId=channelId;authorize("subscribe");
+    }
     private void performSubscribe(String channelId){executor.execute(()->{try{
+        JSONObject existing=getJson("https://www.googleapis.com/youtube/v3/subscriptions?part=id&mine=true&forChannelId="+enc(channelId)+"&maxResults=1",true);
+        JSONArray existingItems=existing.optJSONArray("items");
+        if(existingItems!=null&&existingItems.length()>0){
+            subscribedChannelIds.add(channelId);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
+            handler.post(()->status("Ти вже підписаний на цей канал."));return;
+        }
         URL url=new URL("https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&key="+enc(apiKey));HttpURLConnection c=(HttpURLConnection)url.openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Authorization","Bearer "+accessToken);c.setRequestProperty("Content-Type","application/json; charset=UTF-8");
         JSONObject body=new JSONObject();JSONObject snippet=new JSONObject();JSONObject resource=new JSONObject();resource.put("kind","youtube#channel");resource.put("channelId",channelId);snippet.put("resourceId",resource);body.put("snippet",snippet);
         try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes("UTF-8"));}
         int code=c.getResponseCode();InputStream stream=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();if(stream!=null){byte[] buf=new byte[4096];int n;while((n=stream.read(buf))>0)out.write(buf,0,n);}String response=out.toString("UTF-8");c.disconnect();
-        if(code>=200&&code<300)handler.post(()->new AlertDialog.Builder(this).setMessage("Підписку оформлено.").setPositiveButton("OK",null).show());else handler.post(()->status("YouTube не дозволив оформити підписку (HTTP "+code+"): "+response));
+        if(code>=200&&code<300){subscribedChannelIds.add(channelId);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();handler.post(()->status("Підписку оформлено."));}
+        else handler.post(()->status("YouTube не дозволив оформити підписку (HTTP "+code+"): "+response));
     }catch(Exception e){handler.post(()->status("Помилка підписки: "+e.getMessage()));}});}
 
     private JSONObject getJson(String url,boolean authorized)throws Exception{
@@ -270,7 +356,7 @@ public class MainActivity extends Activity {
     }
 
     private void render(ArrayList<Video> videos){
-        list.removeAllViews();if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Зміни параметри Shorts у налаштуваннях.");return;}
+        list.removeAllViews();if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Зміни параметри Shorts у налаштуваннях.");renderPageControls();return;}
         for(Video v:videos){
             LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setBackgroundColor(surfaceBg);card.setPadding(dp(12),dp(8),dp(12),dp(14));
             FrameLayout thumbFrame=new FrameLayout(this);thumbFrame.setBackground(bg(chipBg,12));
@@ -282,13 +368,14 @@ public class MainActivity extends Activity {
             TextView channel=text(v.channel,13,secondaryText,false);card.addView(channel);
             LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
             TextView watch=text("Дивитися",13,primaryText,true);watch.setPadding(dp(12),dp(8),dp(16),dp(8));actions.addView(watch);
-            TextView sub=text("Підписатися",13,0xffd32f2f,true);sub.setPadding(dp(12),dp(8),dp(12),dp(8));actions.addView(sub);card.addView(actions);
+            TextView sub=null;if(!subscribedChannelIds.contains(v.channelId)){sub=text("Підписатися",13,0xffd32f2f,true);sub.setPadding(dp(12),dp(8),dp(12),dp(8));actions.addView(sub);}card.addView(actions);
             View.OnClickListener play=view->{Intent i=new Intent(this,PlayerActivity.class);i.putExtra("videoId",v.id);startActivity(i);};
-            thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);sub.setOnClickListener(view->subscribe(v.channelId));
+            thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);if(sub!=null)sub.setOnClickListener(view->subscribe(v.channelId));
             list.addView(card);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         }
+        renderPageControls();
     }
     private void loadImage(String url,ImageView view){executor.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(10000);Bitmap b=android.graphics.BitmapFactory.decodeStream(c.getInputStream());c.disconnect();handler.post(()->view.setImageBitmap(b));}catch(Exception ignored){}});}
     static class Video{String id,title,description,channel,channelId,thumb;int duration;}
-    static class Channel{String id,title,thumb;}
+    static class Channel{String id,title,thumb,subscriptionId;}
 }
