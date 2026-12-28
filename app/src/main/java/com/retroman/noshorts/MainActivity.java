@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView go=text("⌕",28,primaryText,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->search());search.addView(go,new LinearLayout.LayoutParams(dp(48),dp(44)));searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
         HorizontalScrollView hsv=new HorizontalScrollView(this);hsv.setHorizontalScrollBarEnabled(false);hsv.setBackgroundColor(surfaceBg);LinearLayout chips=new LinearLayout(this);chips.setPadding(dp(12),0,dp(12),dp(10));
-        for(String[] category:VIDEO_CATEGORIES){String id=category[1];addChip(chips,category[0],()->{if("28".equals(id))searchFor("technology");else loadPopular(id.isEmpty()?null:id);});}
+        for(String[] category:VIDEO_CATEGORIES){String id=category[1];addChip(chips,category[0],()->{if("28".equals(id)){selectedCategoryId=null;searchFor("technology");}else loadPopular(id.isEmpty()?null:id);});}
         hsv.addView(chips);root.addView(hsv);
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(1);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(dp(8),dp(8),dp(8),dp(8));nav.setBackgroundColor(navBg);
