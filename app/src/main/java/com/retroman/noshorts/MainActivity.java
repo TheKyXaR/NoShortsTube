@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         applyPalette();
         apiKey=getSharedPreferences(PREF,0).getString(KEY,"");
+        googleAccountEmail=getSharedPreferences(PREF,0).getString("google_account_email","");
         maxShortSeconds=getSharedPreferences(PREF,0).getInt("max_short_seconds",180);
         filterHashtag=getSharedPreferences(PREF,0).getBoolean("filter_hashtag",true);
         subscribedChannelIds.addAll(getSharedPreferences(PREF,0).getStringSet("subscribed_channel_ids",new HashSet<>()));
@@ -356,14 +357,16 @@ public class MainActivity extends Activity {
                 for(Video v:vids)v.duration=durations.containsKey(v.id)?durations.get(v.id):0;
             }
             Iterator<Video> it=vids.iterator();while(it.hasNext()){Video v=it.next();boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String desc=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(desc.contains("#shorts")||desc.contains("#short"));if(shortByTime||shortByTag)it.remove();}
+            JSONObject pageInfo=data==null?null:data.optJSONObject("pageInfo");
+            final int resolvedTotalPages=pageInfo==null?Math.max(targetPage,next.isEmpty()?targetPage:targetPage+1):(int)Math.max(1,Math.ceil(pageInfo.optInt("totalResults",10)/10.0));
             final String nextToken=next;final ArrayList<Video> result=vids;
             handler.post(()->{
                 currentPage=targetPage;nextPageToken=nextToken;
                 if("popular".equals(mode)){
                     popularFeed.clear();popularFeed.addAll(result);popularFeedLoaded=true;totalPages=Math.max(1,(popularFeed.size()+9)/10);
-                    if(popularFeed.isEmpty())status("YouTube не повернув популярних відео для цієї категорії. Спробуй «Головна» або зміни фільтр тривалості.");
+                    if(popularFeed.isEmpty())status("YouTube не повернув достатньо довгих популярних відео для цієї категорії. Спробуй «Головна» або зміни фільтр тривалості.");
                     else renderPageSlice();
-                }else {JSONObject pageInfo=data==null?null:data.optJSONObject("pageInfo");totalPages=pageInfo==null?Math.max(targetPage,nextToken.isEmpty()?targetPage:targetPage+1):(int)Math.max(1,Math.ceil(pageInfo.optInt("totalResults",10)/10.0));render(result);}
+                }else {totalPages=resolvedTotalPages;render(result);}
             });
         }catch(Exception e){handler.post(()->status("Помилка завантаження сторінки "+targetPage+": "+e.getMessage()));}});
     }
