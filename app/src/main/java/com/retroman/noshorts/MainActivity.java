@@ -41,6 +41,9 @@ public class MainActivity extends Activity {
     private final HashMap<String,String> subscriptionIds=new HashMap<>();
     private String currentMode="popular", currentQuery="", currentChannelId="", nextPageToken="";
     private int currentPage=1;
+    private final ArrayList<Video> popularFeed=new ArrayList<>();
+    private boolean popularFeedLoaded=false;
+    private String uploadsPlaylistId="";
     private int pageBg, surfaceBg, primaryText, secondaryText, dividerColor, chipBg, inputBg, navBg;
     private static final String[][] VIDEO_CATEGORIES = {
         {"Головна", ""},
@@ -129,7 +132,7 @@ public class MainActivity extends Activity {
     private void search(){String q=searchBox.getText().toString().trim();if(!q.isEmpty()){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchBox.getWindowToken(),0);searchFor(q);}}
     private void searchFor(String q){requestVideos("search",q,null);}
     private void loadPopular(){loadPopular(null);}
-    private void loadPopular(String categoryId){selectedCategoryId=categoryId;requestVideos("popular","",null);}
+    private void loadPopular(String categoryId){selectedCategoryId=categoryId;popularFeed.clear();popularFeedLoaded=false;requestVideos("popular","",null);}
     private void loadChannel(String channelId,String title){requestVideos("channel",title,channelId);}
     private void status(String s){list.removeAllViews();TextView t=text(s,15,secondaryText,false);t.setPadding(dp(18),dp(25),dp(18),dp(25));list.addView(t);}
     
@@ -273,7 +276,16 @@ public class MainActivity extends Activity {
         if(mode.equals("popular")){
             base="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=10"+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
         }else if(mode.equals("channel")){
-            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&channelId="+enc(channelId)+"&maxResults=10&key="+enc(apiKey);
+            if(uploadsPlaylistId.isEmpty()){
+                JSONObject channelData=getJson("https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id="+enc(channelId)+"&key="+enc(apiKey),false);
+                JSONArray channelItems=channelData.optJSONArray("items");
+                if(channelItems==null||channelItems.length()==0)throw new IOException("Не вдалося знайти канал.");
+                JSONObject content=channelItems.getJSONObject(0).optJSONObject("contentDetails");
+                JSONObject related=content==null?null:content.optJSONObject("relatedPlaylists");
+                uploadsPlaylistId=related==null?"":related.optString("uploads","");
+                if(uploadsPlaylistId.isEmpty())throw new IOException("YouTube не повернув плейлист завантажень каналу.");
+            }
+            base="https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId="+enc(uploadsPlaylistId)+"&maxResults=10&key="+enc(apiKey);
         }else{
             base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q="+enc(query)+"&key="+enc(apiKey);
         }
@@ -283,6 +295,11 @@ public class MainActivity extends Activity {
     private void requestVideoPage(int targetPage){
         if(apiKey.isEmpty()){showSetup();return;}
         if(targetPage<1){return;}
+        if("popular".equals(currentMode)&&popularFeedLoaded){
+            int start=(targetPage-1)*10;
+            if(start>=popularFeed.size()){status("Більше відео немає. Натисни ⟳, щоб оновити стрічку.");return;}
+            currentPage=targetPage;nextPageToken=start+10<popularFeed.size()?"local-more":"";renderPageSlice();return;
+        }
         status("Завантаження сторінки "+targetPage+"…");
         final String mode=currentMode,query=currentQuery,channelId=currentChannelId;
         executor.execute(()->{try{
@@ -294,7 +311,7 @@ public class MainActivity extends Activity {
             }
             JSONArray raw=data==null?null:data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();StringBuilder ids=new StringBuilder();
             if(raw!=null)for(int i=0;i<raw.length();i++){
-                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");String id=mode.equals("popular")?x.optString("id"):idObj==null?"":idObj.optString("videoId");
+                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");JSONObject sn0=x.optJSONObject("snippet");JSONObject rid0=sn0==null?null:sn0.optJSONObject("resourceId");String id=mode.equals("popular")?x.optString("id"):mode.equals("channel")?(rid0==null?"":rid0.optString("videoId")):idObj==null?"":idObj.optString("videoId");
                 if(id.isEmpty())continue;ids.append(ids.length()==0?"":",").append(id);
                 Video v=new Video();v.id=id;JSONObject sn=x.optJSONObject("snippet");v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");
                 JSONObject th=sn==null?null:sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");
@@ -309,8 +326,23 @@ public class MainActivity extends Activity {
             }
             Iterator<Video> it=vids.iterator();while(it.hasNext()){Video v=it.next();boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String desc=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(desc.contains("#shorts")||desc.contains("#short"));if(shortByTime||shortByTag)it.remove();}
             final String nextToken=next;final ArrayList<Video> result=vids;
-            handler.post(()->{currentPage=targetPage;nextPageToken=nextToken;render(result);});
+            handler.post(()->{
+                currentPage=targetPage;nextPageToken=nextToken;
+                if("popular".equals(mode)){
+                    popularFeed.clear();popularFeed.addAll(result);popularFeedLoaded=true;
+                    if(popularFeed.isEmpty())status("YouTube не повернув популярних відео для цієї категорії. Спробуй «Головна» або зміни фільтр тривалості.");
+                    else renderPageSlice();
+                }else render(result);
+            });
         }catch(Exception e){handler.post(()->status("Помилка завантаження сторінки "+targetPage+": "+e.getMessage()));}});
+    }
+
+    private void renderPageSlice(){
+        int start=(currentPage-1)*10,end=Math.min(start+10,popularFeed.size());
+        ArrayList<Video> page=new ArrayList<>();
+        for(int i=start;i<end;i++)page.add(popularFeed.get(i));
+        nextPageToken=end<popularFeed.size()?"local-more":"";
+        render(page);
     }
 
     private void renderPageControls(){
@@ -321,7 +353,7 @@ public class MainActivity extends Activity {
         buttons.addView(previous,new LinearLayout.LayoutParams(0,-2,1));buttons.addView(next,new LinearLayout.LayoutParams(0,-2,1));previous.setEnabled(currentPage>1);next.setEnabled(!nextPageToken.isEmpty());previous.setAlpha(currentPage>1?1f:.4f);next.setAlpha(!nextPageToken.isEmpty()?1f:.4f);
         LinearLayout jump=new LinearLayout(this);jump.setGravity(Gravity.CENTER_VERTICAL);jump.setPadding(0,dp(10),0,0);EditText pageInput=new EditText(this);pageInput.setSingleLine(true);pageInput.setInputType(2);pageInput.setHint("Номер сторінки");pageInput.setTextColor(primaryText);pageInput.setHintTextColor(secondaryText);pageInput.setBackground(bg(inputBg,12));jump.addView(pageInput,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView go=text("Перейти",13,0xffd32f2f,true);go.setGravity(Gravity.CENTER);go.setPadding(dp(14),0,dp(14),0);jump.addView(go,new LinearLayout.LayoutParams(-2,dp(44)));go.setOnClickListener(v->{try{int page=Integer.parseInt(pageInput.getText().toString().trim());if(page>0&&page<=100)requestVideoPage(page);else status("Вкажи номер сторінки від 1 до 100.");}catch(Exception e){status("Вкажи коректний номер сторінки.");}});pager.addView(jump);
-        TextView current=text("Поточна сторінка: "+currentPage,13,secondaryText,true);current.setGravity(Gravity.CENTER);current.setPadding(0,dp(10),0,0);pager.addView(current);list.addView(pager);
+        TextView current=text("Поточна сторінка: "+currentPage+("popular".equals(currentMode)?" · "+Math.max(1,(popularFeed.size()+9)/10)+" сторінок":"") ,13,secondaryText,true);current.setGravity(Gravity.CENTER);current.setPadding(0,dp(10),0,0);pager.addView(current);list.addView(pager);
     }
 
     private void subscribe(String channelId){
