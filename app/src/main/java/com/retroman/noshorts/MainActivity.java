@@ -235,7 +235,12 @@ public class MainActivity extends Activity {
         }
         fetchSubscriptions();
     }
-    private void loadSubscriptions(){\n        if(googleLoggedOut){status("Спочатку увійди в Google.");return;}\n        status("Підключення до Google / YouTube…");\n        authorize("subscriptions");\n    }
+
+    private void loadSubscriptions(){
+        if(googleLoggedOut){status("Спочатку увійди в Google.");return;}
+        status("Підключення до Google / YouTube…");
+        authorize("subscriptions");
+    }
     private void fetchSubscriptions(){
         if(googleLoggedOut||accessToken.isEmpty()){status("Немає активної авторизації Google. Натисни «Увійти».");return;}
         status("Завантажую підписки…");executor.execute(()->{try{
