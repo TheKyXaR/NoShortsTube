@@ -1,0 +1,4 @@
+com.retroman.noshorts.test.app-androidTest-0 /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/build/generated/res/resValues/androidTest/debug
+com.retroman.noshorts.test.app-mergeDebugAndroidTestResources-1 /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/merged.dir
+com.retroman.noshorts.test.app-mergeDebugAndroidTestResources-2 /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/build/intermediates/incremental/debugAndroidTest/mergeDebugAndroidTestResources/stripped.dir
+com.retroman.noshorts.test.app-debugAndroidTest-3 /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/build/intermediates/merged_res/debugAndroidTest/mergeDebugAndroidTestResources

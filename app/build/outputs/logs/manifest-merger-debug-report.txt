@@ -1,0 +1,178 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:1:1-12:12
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:1:1-12:12
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:1:1-12:12
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:1:1-12:12
+MERGED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:17:1-40:12
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/b57fd88116985aa11996b7de84cb2498/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/ceba6ab464dc2a0aed4f894c17d2e184/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6232937c6f15879573ae3a8a68412bf1/transformed/play-services-fido-20.0.1/AndroidManifest.xml:2:1-10:12
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.activity:activity:1.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/969af8d7329a7c56a63112c556bcc89a/transformed/activity-1.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.loader:loader:1.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/e00155d709ad0a12ef394dfe95c31c5f/transformed/loader-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/46ca2c1e9db149efb4790001a2294863/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/dc561e090166f7ab38e0de00ccdf2de7/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/1dce2c6357badfec82bcf172b0495479/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:2:1-5:12
+MERGED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:16:1-26:12
+MERGED from [androidx.fragment:fragment:1.5.7] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/a0fcc8e004844e8c1bd79d7e6dd65308/transformed/fragment-1.5.7/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.core:core-ktx:1.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/e123f9a89d45d0d65c20cfd65570fc97/transformed/core-ktx-1.2.0/AndroidManifest.xml:2:1-9:12
+MERGED from [androidx.savedstate:savedstate:1.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/b603849b437babffd2746b119d466fde/transformed/savedstate-1.2.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.viewpager:viewpager:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/f4a108ae2e4a34c5f1de9d5f35e12ecb/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.customview:customview:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/dd7207a4703bb329a53552510f58d368/transformed/customview-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core:1.8.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/125648a3b31dbe14b53e7b941b9cb672/transformed/core-1.8.0/AndroidManifest.xml:17:1-26:12
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/56e14851b059716f534c3899c3f26ad2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/747b0c9d62e8d2af3ddf134c8246f6cb/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.tracing:tracing:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6ec1b0bf12ec63e773860f847ce6f0b1/transformed/tracing-1.0.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/473effc423f1c5b0764b879a9ee8e855/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/463664f8be7307d0c4fa95ba44af6420/transformed/core-runtime-2.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.annotation:annotation-experimental:1.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3cb86b71672900e36898f1b76b0ae69f/transformed/annotation-experimental-1.1.0/AndroidManifest.xml:17:1-24:12
+	package
+		INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:2:5-67
+	android:name
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:2:22-64
+application
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:3:5-11:19
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:3:5-11:19
+MERGED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:22:5-38:19
+MERGED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:22:5-38:19
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6232937c6f15879573ae3a8a68412bf1/transformed/play-services-fido-20.0.1/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6232937c6f15879573ae3a8a68412bf1/transformed/play-services-fido-20.0.1/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:4:5-6:19
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:4:5-6:19
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/1dce2c6357badfec82bcf172b0495479/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:4:5-20
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/1dce2c6357badfec82bcf172b0495479/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:4:5-20
+MERGED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:20:5-24:19
+MERGED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:20:5-24:19
+MERGED from [androidx.core:core:1.8.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/125648a3b31dbe14b53e7b941b9cb672/transformed/core-1.8.0/AndroidManifest.xml:24:5-89
+MERGED from [androidx.core:core:1.8.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/125648a3b31dbe14b53e7b941b9cb672/transformed/core-1.8.0/AndroidManifest.xml:24:5-89
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/56e14851b059716f534c3899c3f26ad2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/56e14851b059716f534c3899c3f26ad2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+	android:extractNativeLibs
+		INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+	android:appComponentFactory
+		ADDED from [androidx.core:core:1.8.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/125648a3b31dbe14b53e7b941b9cb672/transformed/core-1.8.0/AndroidManifest.xml:24:18-86
+	android:label
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:3:50-74
+	android:theme
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:3:18-49
+	android:usesCleartextTraffic
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:3:75-111
+activity#com.retroman.noshorts.PlayerActivity
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:4:9-77
+	android:exported
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:4:50-74
+	android:name
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:4:19-49
+activity#com.retroman.noshorts.MainActivity
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:5:9-10:20
+	android:exported
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:5:48-71
+	android:name
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:5:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:6:13-9:29
+action#android.intent.action.MAIN
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:7:17-69
+	android:name
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:7:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:8:17-77
+	android:name
+		ADDED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml:8:27-74
+uses-sdk
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+MERGED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/b57fd88116985aa11996b7de84cb2498/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/b57fd88116985aa11996b7de84cb2498/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/ceba6ab464dc2a0aed4f894c17d2e184/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.10] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/ceba6ab464dc2a0aed4f894c17d2e184/transformed/play-services-auth-base-18.0.10/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6232937c6f15879573ae3a8a68412bf1/transformed/play-services-fido-20.0.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-fido:20.0.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6232937c6f15879573ae3a8a68412bf1/transformed/play-services-fido-20.0.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:3:5-44
+MERGED from [androidx.activity:activity:1.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/969af8d7329a7c56a63112c556bcc89a/transformed/activity-1.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.activity:activity:1.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/969af8d7329a7c56a63112c556bcc89a/transformed/activity-1.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.loader:loader:1.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/e00155d709ad0a12ef394dfe95c31c5f/transformed/loader-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.loader:loader:1.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/e00155d709ad0a12ef394dfe95c31c5f/transformed/loader-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/46ca2c1e9db149efb4790001a2294863/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/46ca2c1e9db149efb4790001a2294863/transformed/lifecycle-viewmodel-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/dc561e090166f7ab38e0de00ccdf2de7/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/dc561e090166f7ab38e0de00ccdf2de7/transformed/lifecycle-viewmodel-savedstate-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/1dce2c6357badfec82bcf172b0495479/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/1dce2c6357badfec82bcf172b0495479/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:18:5-43
+MERGED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:18:5-43
+MERGED from [androidx.fragment:fragment:1.5.7] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/a0fcc8e004844e8c1bd79d7e6dd65308/transformed/fragment-1.5.7/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.5.7] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/a0fcc8e004844e8c1bd79d7e6dd65308/transformed/fragment-1.5.7/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.core:core-ktx:1.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/e123f9a89d45d0d65c20cfd65570fc97/transformed/core-ktx-1.2.0/AndroidManifest.xml:5:5-7:41
+MERGED from [androidx.core:core-ktx:1.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/e123f9a89d45d0d65c20cfd65570fc97/transformed/core-ktx-1.2.0/AndroidManifest.xml:5:5-7:41
+MERGED from [androidx.savedstate:savedstate:1.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/b603849b437babffd2746b119d466fde/transformed/savedstate-1.2.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.savedstate:savedstate:1.2.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/b603849b437babffd2746b119d466fde/transformed/savedstate-1.2.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.viewpager:viewpager:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/f4a108ae2e4a34c5f1de9d5f35e12ecb/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.viewpager:viewpager:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/f4a108ae2e4a34c5f1de9d5f35e12ecb/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/dd7207a4703bb329a53552510f58d368/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/dd7207a4703bb329a53552510f58d368/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.8.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/125648a3b31dbe14b53e7b941b9cb672/transformed/core-1.8.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.core:core:1.8.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/125648a3b31dbe14b53e7b941b9cb672/transformed/core-1.8.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/56e14851b059716f534c3899c3f26ad2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/56e14851b059716f534c3899c3f26ad2/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/747b0c9d62e8d2af3ddf134c8246f6cb/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/747b0c9d62e8d2af3ddf134c8246f6cb/transformed/lifecycle-runtime-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.tracing:tracing:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6ec1b0bf12ec63e773860f847ce6f0b1/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.tracing:tracing:1.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/6ec1b0bf12ec63e773860f847ce6f0b1/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/473effc423f1c5b0764b879a9ee8e855/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.5.1] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/473effc423f1c5b0764b879a9ee8e855/transformed/lifecycle-livedata-core-2.5.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/463664f8be7307d0c4fa95ba44af6420/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.arch.core:core-runtime:2.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/463664f8be7307d0c4fa95ba44af6420/transformed/core-runtime-2.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.annotation:annotation-experimental:1.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3cb86b71672900e36898f1b76b0ae69f/transformed/annotation-experimental-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.annotation:annotation-experimental:1.1.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3cb86b71672900e36898f1b76b0ae69f/transformed/annotation-experimental-1.1.0/AndroidManifest.xml:20:5-22:41
+	android:targetSdkVersion
+		INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /media/retro_man/lin/andr_proj/NoShortsYouTube-v1.1.4-player-fix-source/NoShortsYouTube/app/src/main/AndroidManifest.xml
+activity#com.google.android.gms.auth.api.signin.internal.SignInHubActivity
+ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:23:9-27:75
+	android:excludeFromRecents
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:25:13-46
+	android:exported
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:26:13-37
+	android:theme
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:27:13-72
+	android:name
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:24:13-93
+service#com.google.android.gms.auth.api.signin.RevocationBoundService
+ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:33:9-37:51
+	android:exported
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:35:13-36
+	android:visibleToInstantApps
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:37:13-48
+	android:permission
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:36:13-107
+	android:name
+		ADDED from [com.google.android.gms:play-services-auth:22.0.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/968e8433fdf084d24cc94d173d64e76e/transformed/play-services-auth-22.0.0/AndroidManifest.xml:34:13-89
+activity#com.google.android.gms.common.api.GoogleApiActivity
+ADDED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:9-173
+	android:exported
+		ADDED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:146-170
+	android:theme
+		ADDED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:86-145
+	android:name
+		ADDED from [com.google.android.gms:play-services-base:18.5.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/83bf104213967f9c7a871476bfef813c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:19-85
+meta-data#com.google.android.gms.version
+ADDED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:21:9-23:69
+	android:value
+		ADDED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:23:13-66
+	android:name
+		ADDED from [com.google.android.gms:play-services-basement:18.9.0] /media/retro_man/lin/Android/Gradle/caches/9.6.0/transforms/3743ed4b42a511d013f75f2d3be98302/transformed/play-services-basement-18.9.0/AndroidManifest.xml:22:13-58
