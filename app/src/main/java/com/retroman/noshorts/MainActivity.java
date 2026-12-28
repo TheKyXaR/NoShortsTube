@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private final HashSet<String> subscribedChannelIds=new HashSet<>();
     private final HashMap<String,String> subscriptionIds=new HashMap<>();
     private String currentMode="popular", currentQuery="", currentChannelId="", nextPageToken="";
-    private int currentPage=1, feedRotation=0;
+    private int currentPage=1;
     private int pageBg, surfaceBg, primaryText, secondaryText, dividerColor, chipBg, inputBg, navBg;
     private static final String[][] VIDEO_CATEGORIES = {
         {"Головна", ""},
@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
     private void search(){String q=searchBox.getText().toString().trim();if(!q.isEmpty()){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchBox.getWindowToken(),0);searchFor(q);}}
     private void searchFor(String q){requestVideos("search",q,null);}
     private void loadPopular(){loadPopular(null);}
-    private void loadPopular(String categoryId){selectedCategoryId=categoryId;feedRotation++;requestVideos("popular","",null);}
+    private void loadPopular(String categoryId){selectedCategoryId=categoryId;requestVideos("popular","",null);}
     private void loadChannel(String channelId,String title){requestVideos("channel",title,channelId);}
     private void status(String s){list.removeAllViews();TextView t=text(s,15,secondaryText,false);t.setPadding(dp(18),dp(25),dp(18),dp(25));list.addView(t);}
     
@@ -271,9 +271,7 @@ public class MainActivity extends Activity {
     private String videoPageUrl(String mode,String query,String channelId,String pageToken)throws Exception{
         String base;
         if(mode.equals("popular")){
-            String[] terms=selectedCategoryId==null?new String[]{"trending videos","new videos","popular videos","viral videos","latest videos","interesting videos"}:("10".equals(selectedCategoryId)?new String[]{"new music video","rock music","metal music","live music","jazz music","music performance"}:("20".equals(selectedCategoryId)?new String[]{"gaming","gameplay","new games","game review","gaming news","indie games"}:new String[]{"technology","new technology","science technology","tech review","engineering","gadgets"}));
-            String q=terms[Math.floorMod(feedRotation-1,terms.length)];
-            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&regionCode=PL&maxResults=10&q="+enc(q)+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
+            base="https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=PL&maxResults=10"+(selectedCategoryId==null?"":"&videoCategoryId="+enc(selectedCategoryId))+"&key="+enc(apiKey);
         }else if(mode.equals("channel")){
             base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&channelId="+enc(channelId)+"&maxResults=10&key="+enc(apiKey);
         }else{
@@ -296,12 +294,14 @@ public class MainActivity extends Activity {
             }
             JSONArray raw=data==null?null:data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();StringBuilder ids=new StringBuilder();
             if(raw!=null)for(int i=0;i<raw.length();i++){
-                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");String id=idObj==null?"":idObj.optString("videoId");
+                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");String id=mode.equals("popular")?x.optString("id"):idObj==null?"":idObj.optString("videoId");
                 if(id.isEmpty())continue;ids.append(ids.length()==0?"":",").append(id);
                 Video v=new Video();v.id=id;JSONObject sn=x.optJSONObject("snippet");v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");
-                JSONObject th=sn==null?null:sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");vids.add(v);
+                JSONObject th=sn==null?null:sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");
+                if(mode.equals("popular")){JSONObject cd=x.optJSONObject("contentDetails");v.duration=cd==null?0:durationSeconds(cd.optString("duration"));}
+                vids.add(v);
             }
-            if(!vids.isEmpty()){
+            if(!vids.isEmpty()&&!mode.equals("popular")){
                 JSONObject details=getJson("https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="+enc(ids.toString())+"&key="+enc(apiKey),false);
                 JSONArray arr=details.optJSONArray("items");HashMap<String,Integer> durations=new HashMap<>();
                 if(arr!=null)for(int i=0;i<arr.length();i++){JSONObject x=arr.getJSONObject(i),cd=x.optJSONObject("contentDetails");durations.put(x.optString("id"),cd==null?0:durationSeconds(cd.optString("duration")));}
