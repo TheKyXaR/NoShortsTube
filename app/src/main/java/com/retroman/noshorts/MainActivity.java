@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         subscribedChannelIds.addAll(getSharedPreferences(PREF,0).getStringSet("subscribed_channel_ids",new HashSet<>()));
         loadLocalChannels();
         build();
-        if(apiKey.isEmpty()) showSetup(); else loadSubscriptions();
+        if(apiKey.isEmpty()) showSetup(); else renderChannels(localChannels);
     }
 
     private void applyPalette(){
@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         box.addView(text("Максимальна тривалість відео, яке приховувати (секунди). 0 — вимкнути фільтр за тривалістю.",13,secondaryText,false));EditText seconds=new EditText(this);seconds.setTextColor(primaryText);seconds.setInputType(2);seconds.setSingleLine(true);seconds.setText(String.valueOf(maxShortSeconds));box.addView(seconds);
         CheckBox hashtag=new CheckBox(this);hashtag.setTextColor(primaryText);hashtag.setText("Приховувати відео з #shorts у назві або описі");hashtag.setChecked(filterHashtag);box.addView(hashtag);
         box.addView(text("Примітка: API не повертає достовірний прапорець Shorts або орієнтацію відео. Фільтр є евристичним.",12,secondaryText,false));
-        Button syncButton=new Button(this);syncButton.setText("Синхронізувати підписки");box.addView(syncButton);syncButton.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Синхронізація підписок").setMessage("Точно хочеш синхронізувати підписки з YouTube? Це виконає запити до API.").setNegativeButton("пізда",null).setPositiveButton("да",(dialog,which)->fetchSubscriptions()).show());
+        Button syncButton=new Button(this);syncButton.setText("Синхронізувати підписки");box.addView(syncButton);syncButton.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Синхронізація підписок").setMessage("Точно хочеш синхронізувати підписки з YouTube? Це виконає запити до API.").setNegativeButton("пізда",null).setPositiveButton("да",(dialog,which)->{if(googleLoggedOut||accessToken.isEmpty())authorize("subscriptions");else fetchSubscriptions();}).show());
         new AlertDialog.Builder(this).setView(box).setPositiveButton("Зберегти",(d,w)->{
             apiKey=key.getText().toString().trim();try{maxShortSeconds=Math.max(0,Math.min(3600,Integer.parseInt(seconds.getText().toString().trim())));}catch(Exception e){maxShortSeconds=180;}
             filterHashtag=hashtag.isChecked();boolean newDark=themeSwitch.isChecked();
@@ -235,20 +235,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openSubscriptionsHome(){
-        if(googleLoggedOut||accessToken.isEmpty()){
-            status("Підключення до Google / YouTube…");
-            authorize("subscriptions");
-            return;
-        }
-        fetchSubscriptions();
-    }
+    private void openSubscriptionsHome(){renderChannels(localChannels);}
 
-    private void loadSubscriptions(){
-        if(googleLoggedOut){status("Спочатку увійди в Google.");return;}
-        status("Підключення до Google / YouTube…");
-        authorize("subscriptions");
-    }
+    private void loadSubscriptions(){renderChannels(localChannels);}
     private void fetchSubscriptions(){
         if(googleLoggedOut||accessToken.isEmpty()){status("Немає активної авторизації Google. Натисни «Увійти».");return;}
         status("Завантажую підписки…");executor.execute(()->{try{
