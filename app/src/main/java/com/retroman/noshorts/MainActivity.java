@@ -91,11 +91,11 @@ public class MainActivity extends Activity {
         channelSearchSwitch=new Switch(this);channelSearchSwitch.setText("Канали");channelSearchSwitch.setTextSize(11);channelSearchSwitch.setTextColor(primaryText);search.addView(channelSearchSwitch,new LinearLayout.LayoutParams(-2,dp(44)));
         channelSearchSwitch.setOnCheckedChangeListener((button,checked)->{searchBox.setHint(checked?"Пошук у моїх каналах":"Пошук на YouTube");if(checked)filterLocalChannels(searchBox.getText().toString());});
         searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
-        ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(1);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
     }
 
     private void showSetup(){
-        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(20),dp(18),dp(20),dp(18));box.setBackgroundColor(surfaceBg);
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(18),dp(20),dp(18));box.setBackgroundColor(surfaceBg);
         TextView heading=text("Налаштування NoShorts",20,primaryText,true);box.addView(heading);
         Switch themeSwitch=new Switch(this);themeSwitch.setText("Темна тема");themeSwitch.setTextColor(primaryText);themeSwitch.setChecked(darkTheme);box.addView(themeSwitch);
         box.addView(text("YouTube Data API v3 key",14,secondaryText,false));EditText key=new EditText(this);key.setSingleLine(true);key.setTextColor(primaryText);key.setHintTextColor(secondaryText);key.setHint("API key");key.setText(apiKey);box.addView(key);
@@ -391,7 +391,7 @@ public class MainActivity extends Activity {
     }
 
     private void renderPageControls(){
-        LinearLayout pager=new LinearLayout(this);pager.setOrientation(1);pager.setPadding(dp(14),dp(14),dp(14),dp(18));pager.setBackgroundColor(surfaceBg);
+        LinearLayout pager=new LinearLayout(this);pager.setOrientation(LinearLayout.VERTICAL);pager.setPadding(dp(14),dp(14),dp(14),dp(18));pager.setBackgroundColor(surfaceBg);
 
         LinearLayout buttons=new LinearLayout(this);buttons.setGravity(Gravity.CENTER);pager.addView(buttons);
         TextView previous=text("← Попередня",13,primaryText,true);previous.setPadding(dp(12),dp(10),dp(12),dp(10));previous.setBackground(bg(chipBg,18));previous.setOnClickListener(v->{if(currentPage>1)requestVideoPage(currentPage-1);});
@@ -452,7 +452,7 @@ public class MainActivity extends Activity {
         if("channel".equals(currentMode)){TextView reset=text("↻ Оновити відео каналу",14,primaryText,true);reset.setGravity(Gravity.CENTER);reset.setPadding(dp(12),dp(10),dp(12),dp(10));reset.setOnClickListener(v->{uploadsPlaylistId="";requestVideos("channel",currentQuery,currentChannelId);});list.addView(reset);}
         if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Перевір фільтр тривалості та #Shorts у налаштуваннях.");renderPageControls();return;}
         for(Video v:videos){
-            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setBackgroundColor(surfaceBg);card.setPadding(dp(12),dp(8),dp(12),dp(14));
+            LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setBackgroundColor(surfaceBg);card.setPadding(dp(12),dp(8),dp(12),dp(14));
             FrameLayout thumbFrame=new FrameLayout(this);thumbFrame.setBackground(bg(chipBg,12));
             ImageView image=new ImageView(this);image.setBackground(bg(chipBg,12));image.setScaleType(ImageView.ScaleType.CENTER_CROP);thumbFrame.addView(image,new FrameLayout.LayoutParams(-1,-1));
             TextView duration=text(formatDuration(v.duration),12,Color.WHITE,true);duration.setPadding(dp(6),dp(3),dp(6),dp(3));duration.setBackground(bg(0xdd000000,5));
