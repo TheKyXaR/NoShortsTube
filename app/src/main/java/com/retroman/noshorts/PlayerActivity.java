@@ -109,6 +109,18 @@ public class PlayerActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setSupportMultipleWindows(false);
         webView.setBackgroundColor(Color.BLACK);
+        final float[] swipeStart=new float[]{0f,0f};
+        webView.setOnTouchListener((view,event)->{
+            if(event.getAction()==android.view.MotionEvent.ACTION_DOWN){
+                swipeStart[0]=event.getX();swipeStart[1]=event.getY();
+            }else if(event.getAction()==android.view.MotionEvent.ACTION_UP){
+                float dx=event.getX()-swipeStart[0],dy=event.getY()-swipeStart[1];
+                if(Math.abs(dx)>dp(110)&&Math.abs(dx)>Math.abs(dy)*1.3f){
+                    finish();
+                }
+            }
+            return false;
+        });
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient(){
             @Override
