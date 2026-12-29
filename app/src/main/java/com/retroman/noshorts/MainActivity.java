@@ -276,7 +276,8 @@ public class MainActivity extends Activity {
     }
 
     private void unsubscribe(Channel channel){
-        localChannels.removeIf(c->c.id.equals(channel.id));
+        Iterator<Channel> iterator=localChannels.iterator();
+        while(iterator.hasNext())if(iterator.next().id.equals(channel.id))iterator.remove();
         subscribedChannelIds.remove(channel.id);subscriptionIds.remove(channel.id);
         saveLocalChannels();
         getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
@@ -474,7 +475,7 @@ public class MainActivity extends Activity {
             TextView watch=text("Дивитися",13,primaryText,true);watch.setPadding(dp(12),dp(8),dp(16),dp(8));actions.addView(watch);
             TextView sub=null;if(!subscribedChannelIds.contains(v.channelId)){sub=text("Підписатися",13,0xffd32f2f,true);sub.setPadding(dp(12),dp(8),dp(12),dp(8));actions.addView(sub);}card.addView(actions);
             View.OnClickListener play=view->{Intent i=new Intent(this,PlayerActivity.class);i.putExtra("videoId",v.id);i.putExtra("videoTitle",v.title);i.putExtra("channelTitle",v.channel);i.putExtra("apiKey",apiKey);startActivity(i);};
-            thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);if(sub!=null)sub.setOnClickListener(view->subscribe(v.channelId,v.channel));
+            thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);if(sub!=null)sub.setOnClickListener(view->{subscribe(v.channelId,v.channel);sub.setVisibility(View.GONE);});
             list.addView(card);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         }
         renderPageControls();
