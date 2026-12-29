@@ -31,6 +31,9 @@ public class MainActivity extends Activity {
     private static final int AUTH_REQUEST=701;
     private LinearLayout root, list;
     private EditText searchBox;
+    private Switch channelSearchSwitch;
+    private final ArrayList<Channel> localChannels=new ArrayList<>();
+    private ArrayList<Channel> visibleChannels=new ArrayList<>();
     private String apiKey="", accessToken="", pendingAction="", googleAccountEmail="";
     private String pendingChannelId="";
     private int maxShortSeconds=180;
@@ -66,6 +69,7 @@ public class MainActivity extends Activity {
         maxShortSeconds=getSharedPreferences(PREF,0).getInt("max_short_seconds",180);
         filterHashtag=getSharedPreferences(PREF,0).getBoolean("filter_hashtag",true);
         subscribedChannelIds.addAll(getSharedPreferences(PREF,0).getStringSet("subscribed_channel_ids",new HashSet<>()));
+        loadLocalChannels();
         build();
         if(apiKey.isEmpty()) showSetup(); else loadSubscriptions();
     }
@@ -92,7 +96,10 @@ public class MainActivity extends Activity {
         TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
         LinearLayout search=new LinearLayout(this);search.setPadding(dp(12),dp(5),dp(12),dp(10));search.setGravity(Gravity.CENTER_VERTICAL);search.setBackgroundColor(surfaceBg);
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
-        TextView go=text("⌕",28,primaryText,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->search());search.addView(go,new LinearLayout.LayoutParams(dp(48),dp(44)));searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
+        TextView go=text("⌕",28,primaryText,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->search());search.addView(go,new LinearLayout.LayoutParams(dp(42),dp(44)));
+        channelSearchSwitch=new Switch(this);channelSearchSwitch.setText("Канали");channelSearchSwitch.setTextSize(11);channelSearchSwitch.setTextColor(primaryText);search.addView(channelSearchSwitch,new LinearLayout.LayoutParams(-2,dp(44)));
+        channelSearchSwitch.setOnCheckedChangeListener((button,checked)->{searchBox.setHint(checked?"Пошук у моїх каналах":"Пошук на YouTube");if(checked)filterLocalChannels(searchBox.getText().toString());});
+        searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(1);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
     }
 
@@ -114,6 +121,7 @@ public class MainActivity extends Activity {
         box.addView(text("Максимальна тривалість відео, яке приховувати (секунди). 0 — вимкнути фільтр за тривалістю.",13,secondaryText,false));EditText seconds=new EditText(this);seconds.setTextColor(primaryText);seconds.setInputType(2);seconds.setSingleLine(true);seconds.setText(String.valueOf(maxShortSeconds));box.addView(seconds);
         CheckBox hashtag=new CheckBox(this);hashtag.setTextColor(primaryText);hashtag.setText("Приховувати відео з #shorts у назві або описі");hashtag.setChecked(filterHashtag);box.addView(hashtag);
         box.addView(text("Примітка: API не повертає достовірний прапорець Shorts або орієнтацію відео. Фільтр є евристичним.",12,secondaryText,false));
+        Button syncButton=new Button(this);syncButton.setText("Синхронізувати підписки");box.addView(syncButton);syncButton.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Синхронізація підписок").setMessage("Точно хочеш синхронізувати підписки з YouTube? Це виконає запити до API.").setNegativeButton("пізда",null).setPositiveButton("да",(dialog,which)->fetchSubscriptions()).show());
         new AlertDialog.Builder(this).setView(box).setPositiveButton("Зберегти",(d,w)->{
             apiKey=key.getText().toString().trim();try{maxShortSeconds=Math.max(0,Math.min(3600,Integer.parseInt(seconds.getText().toString().trim())));}catch(Exception e){maxShortSeconds=180;}
             filterHashtag=hashtag.isChecked();boolean newDark=themeSwitch.isChecked();
@@ -123,7 +131,7 @@ public class MainActivity extends Activity {
         }).setNeutralButton("Від'єднати Google",(d,w)->disconnectGoogle()).setNegativeButton("Скасувати",null).show();
     }
 
-    private void search(){String q=searchBox.getText().toString().trim();if(!q.isEmpty()){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchBox.getWindowToken(),0);searchFor(q);}}
+    private void search(){String q=searchBox.getText().toString().trim();if(!q.isEmpty()){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchBox.getWindowToken(),0);if(channelSearchSwitch!=null&&channelSearchSwitch.isChecked())filterLocalChannels(q);else searchFor(q);}}
     private void searchFor(String q){requestVideos("search",q,null);}
     private void loadPopular(){loadPopular(null);}
     private void loadPopular(String categoryId){selectedCategoryId=categoryId;popularFeed.clear();popularFeedLoaded=false;requestVideos("popular","",null);}
@@ -257,13 +265,16 @@ public class MainActivity extends Activity {
                 }
                 pageToken=data.optString("nextPageToken","");
             }while(!pageToken.isEmpty());
+            localChannels.clear();localChannels.addAll(channels);saveLocalChannels();
+            subscribedChannelIds.clear();for(Channel c:channels)subscribedChannelIds.add(c.id);
             getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
             handler.post(()->renderChannels(channels));
         }catch(Exception e){handler.post(()->status("Не вдалося завантажити підписки: "+e.getMessage()));}});
     }
 
     private void renderChannels(ArrayList<Channel> channels){
-        list.removeAllViews();if(channels.isEmpty()){status("Підписок не знайдено або YouTube не повернув список.");return;}
+        currentMode="subscriptions";visibleChannels=new ArrayList<>(channels);
+        list.removeAllViews();if(channels.isEmpty()){status("Список каналів порожній. Натисни синхронізацію в налаштуваннях.");return;}
         TextView heading=text("Мої підписки · "+channels.size(),18,primaryText,true);heading.setPadding(dp(16),dp(12),dp(16),dp(12));list.addView(heading);
         for(Channel c:channels){
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(10),dp(14),dp(10));row.setBackgroundColor(surfaceBg);
@@ -276,19 +287,12 @@ public class MainActivity extends Activity {
     }
 
     private void unsubscribe(Channel channel){
-        if(googleLoggedOut||accessToken.isEmpty()){status("Щоб відписатися, спочатку увійди в Google.");return;}
-        String subId=channel.subscriptionId;
-        if(subId==null||subId.isEmpty())subId=subscriptionIds.get(channel.id);
-        if(subId==null||subId.isEmpty()){status("Не вдалося визначити ID підписки. Онови список підписок.");return;}
-        final String id=subId;
-        executor.execute(()->{try{
-            URL url=new URL("https://www.googleapis.com/youtube/v3/subscriptions?id="+enc(id));HttpURLConnection c=(HttpURLConnection)url.openConnection();
-            c.setRequestMethod("DELETE");c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Authorization","Bearer "+accessToken);
-            int code=c.getResponseCode();InputStream stream=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();
-            if(stream!=null){byte[] buf=new byte[4096];int n;while((n=stream.read(buf))>0)out.write(buf,0,n);}String body=out.toString("UTF-8");c.disconnect();
-            if(code>=200&&code<300){subscribedChannelIds.remove(channel.id);subscriptionIds.remove(channel.id);getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();handler.post(()->{status("Підписку на канал «"+channel.title+"» скасовано.");fetchSubscriptions();});}
-            else handler.post(()->status("Не вдалося відписатися (HTTP "+code+"): "+body));
-        }catch(Exception e){handler.post(()->status("Помилка відписки: "+e.getMessage()));}});
+        localChannels.removeIf(c->c.id.equals(channel.id));
+        subscribedChannelIds.remove(channel.id);subscriptionIds.remove(channel.id);
+        saveLocalChannels();
+        getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
+        renderChannels(localChannels);
+        Toast.makeText(this,"Канал приховано локально. На YouTube підписка не змінена; для цього потрібна синхронізація/окреме керування YouTube.",Toast.LENGTH_LONG).show();
     }
 
     private void requestVideos(String mode,String query,String channelId){
@@ -411,6 +415,7 @@ public class MainActivity extends Activity {
 
     private void renderPageControls(){
         LinearLayout pager=new LinearLayout(this);pager.setOrientation(1);pager.setPadding(dp(14),dp(14),dp(14),dp(18));pager.setBackgroundColor(surfaceBg);
+        if("channel".equals(currentMode)){TextView reset=text("↻ Оновити відео каналу",14,primaryText,true);reset.setGravity(Gravity.CENTER);reset.setPadding(dp(12),dp(10),dp(12),dp(10));reset.setOnClickListener(v->{uploadsPlaylistId="";requestVideos("channel",currentQuery,currentChannelId);});pager.addView(reset);}
         LinearLayout buttons=new LinearLayout(this);buttons.setGravity(Gravity.CENTER);pager.addView(buttons);
         TextView previous=text("← Попередня",13,primaryText,true);previous.setPadding(dp(12),dp(10),dp(12),dp(10));previous.setBackground(bg(chipBg,18));previous.setOnClickListener(v->{if(currentPage>1)requestVideoPage(currentPage-1);});
         TextView next=text("Наступна →",13,primaryText,true);next.setPadding(dp(12),dp(10),dp(12),dp(10));next.setBackground(bg(chipBg,18));next.setOnClickListener(v->{if(!nextPageToken.isEmpty())requestVideoPage(currentPage+1);});
@@ -420,11 +425,13 @@ public class MainActivity extends Activity {
         TextView current=text("Сторінка "+currentPage+" із "+Math.max(totalPages,currentPage),13,secondaryText,true);current.setGravity(Gravity.CENTER);current.setPadding(0,dp(10),0,0);pager.addView(current);list.addView(pager);
     }
 
-    private void subscribe(String channelId){
-        if(googleLoggedOut||accessToken.isEmpty()){status("Щоб підписатися, спочатку увійди в Google.");return;}
-        if(channelId==null||channelId.isEmpty()){status("Не вдалося визначити канал.");return;}
-        if(subscribedChannelIds.contains(channelId)){status("Ти вже підписаний на цей канал.");return;}
-        pendingChannelId=channelId;authorize("subscribe");
+    private void subscribe(String channelId,String channelTitle){
+        if(channelId==null||channelId.isEmpty())return;
+        if(subscribedChannelIds.contains(channelId)){status("Канал уже є у твоєму локальному списку.");return;}
+        Channel c=new Channel();c.id=channelId;c.title=channelTitle==null||channelTitle.isEmpty()?channelId:channelTitle;
+        localChannels.add(c);subscribedChannelIds.add(channelId);saveLocalChannels();
+        getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
+        Toast.makeText(this,"Канал додано локально. Підписка на YouTube не оформлювалася.",Toast.LENGTH_LONG).show();
     }
     private void performSubscribe(String channelId){if(googleLoggedOut||accessToken.isEmpty()){status("Немає активної авторизації Google. Увійди знову.");return;}executor.execute(()->{try{
         boolean alreadySubscribed=subscribedChannelIds.contains(channelId);String pageToken="";
@@ -478,10 +485,21 @@ public class MainActivity extends Activity {
             TextView watch=text("Дивитися",13,primaryText,true);watch.setPadding(dp(12),dp(8),dp(16),dp(8));actions.addView(watch);
             TextView sub=null;if(!subscribedChannelIds.contains(v.channelId)){sub=text("Підписатися",13,0xffd32f2f,true);sub.setPadding(dp(12),dp(8),dp(12),dp(8));actions.addView(sub);}card.addView(actions);
             View.OnClickListener play=view->{Intent i=new Intent(this,PlayerActivity.class);i.putExtra("videoId",v.id);i.putExtra("videoTitle",v.title);i.putExtra("channelTitle",v.channel);i.putExtra("apiKey",apiKey);startActivity(i);};
-            thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);if(sub!=null)sub.setOnClickListener(view->subscribe(v.channelId));
+            thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);if(sub!=null)sub.setOnClickListener(view->subscribe(v.channelId,v.channel));
             list.addView(card);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         }
         renderPageControls();
+    }
+    private void filterLocalChannels(String query){
+        String q=query==null?"":query.trim().toLowerCase(Locale.ROOT);ArrayList<Channel> filtered=new ArrayList<>();
+        for(Channel c:localChannels)if(q.isEmpty()||c.title.toLowerCase(Locale.ROOT).contains(q))filtered.add(c);
+        renderChannels(filtered);
+    }
+    private void saveLocalChannels(){try{JSONArray a=new JSONArray();for(Channel c:localChannels){JSONObject o=new JSONObject();o.put("id",c.id);o.put("title",c.title);o.put("thumb",c.thumb==null?"":c.thumb);a.put(o);}getSharedPreferences(PREF,0).edit().putString("local_channels",a.toString()).apply();}catch(Exception ignored){}}
+    private void loadLocalChannels(){try{JSONArray a=new JSONArray(getSharedPreferences(PREF,0).getString("local_channels","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);Channel c=new Channel();c.id=o.optString("id");c.title=o.optString("title");c.thumb=o.optString("thumb");if(!c.id.isEmpty())localChannels.add(c);}}catch(Exception ignored){}}
+    @Override public void onBackPressed(){
+        if(!"subscriptions".equals(currentMode)){renderChannels(localChannels);return;}
+        super.onBackPressed();
     }
     private void loadImage(String url,ImageView view){executor.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(10000);Bitmap b=android.graphics.BitmapFactory.decodeStream(c.getInputStream());c.disconnect();handler.post(()->view.setImageBitmap(b));}catch(Exception ignored){}});}
     static class Video{String id,title,description,channel,channelId,thumb;int duration;}
