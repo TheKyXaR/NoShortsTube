@@ -41,21 +41,14 @@ public class MainActivity extends Activity {
     private boolean googleLoggedOut=true;
     private String selectedCategoryId=null;
     private final HashSet<String> subscribedChannelIds=new HashSet<>();
-    private final HashMap<String,String> subscriptionIds=new HashMap<>();
     private String currentMode="popular", currentQuery="", currentChannelId="", nextPageToken="";
     private int currentPage=1, totalPages=1;
     private final ArrayList<Video> popularFeed=new ArrayList<>();
     private boolean popularFeedLoaded=false;
     private String uploadsPlaylistId="";
-    private int pageBg, surfaceBg, primaryText, secondaryText, dividerColor, chipBg, inputBg, navBg;
-    private static final String[][] VIDEO_CATEGORIES = {
-        {"Головна", ""},
-        {"Музика", "10"},
-        {"Ігри", "20"},
-        {"Технології", "28"}
-    };
-    private ExecutorService executor=Executors.newFixedThreadPool(3);
-    private Handler handler=new Handler(Looper.getMainLooper());
+    private int pageBg, surfaceBg, primaryText, secondaryText, dividerColor, chipBg, inputBg;
+    private final ExecutorService executor=Executors.newFixedThreadPool(3);
+    private final Handler handler=new Handler(Looper.getMainLooper());
 
     @Override public void onCreate(Bundle b){
         darkTheme=getSharedPreferences(PREF,0).getBoolean("dark_theme",false);
@@ -81,14 +74,13 @@ public class MainActivity extends Activity {
         dividerColor=darkTheme?0xff303030:0xffe5e5e5;
         chipBg=darkTheme?0xff303030:0xffeeeeee;
         inputBg=darkTheme?0xff292929:0xfff1f1f1;
-        navBg=darkTheme?0xff1b1b1b:0xfffafafa;
     }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
 
     private void build(){
-        root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(pageBg);setContentView(root);
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(pageBg);setContentView(root);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(16),dp(10),dp(12),dp(10));bar.setBackgroundColor(surfaceBg);
         TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));logo.setOnClickListener(v->openSubscriptionsHome());
         TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->{if(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false))new AlertDialog.Builder(this).setTitle("Google").setMessage(googleAccountEmail.isEmpty()?"Підключений Google-акаунт":"Підключено: "+googleAccountEmail).setNegativeButton("Закрити",null).setPositiveButton("Вийти",(d,w)->logoutGoogle(account)).show();else authorize("signin");});bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
@@ -100,16 +92,6 @@ public class MainActivity extends Activity {
         channelSearchSwitch.setOnCheckedChangeListener((button,checked)->{searchBox.setHint(checked?"Пошук у моїх каналах":"Пошук на YouTube");if(checked)filterLocalChannels(searchBox.getText().toString());});
         searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(1);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
-    }
-
-    private void addChip(LinearLayout p,String label,Runnable r){
-        TextView t=text(label,14,primaryText,true);t.setPadding(dp(16),dp(9),dp(16),dp(9));t.setBackground(bg(chipBg,18));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,0,dp(8),0);p.addView(t,lp);t.setOnClickListener(v->r.run());
-    }
-    private void addNav(LinearLayout p,String icon,String label,Runnable r){
-        LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setGravity(Gravity.CENTER);
-        TextView a=text(icon,21,primaryText,true);TextView b=text(label,11,secondaryText,false);item.addView(a);item.addView(b);
-        p.addView(item,new LinearLayout.LayoutParams(0,-2,1));item.setOnClickListener(v->r.run());
     }
 
     private void showSetup(){
@@ -144,7 +126,10 @@ public class MainActivity extends Activity {
         AuthorizationRequest request=AuthorizationRequest.builder().setRequestedScopes(Collections.singletonList(new Scope(SCOPE_YOUTUBE))).build();
         Identity.getAuthorizationClient(this).authorize(request).addOnSuccessListener(result->{
             if(result.hasResolution()){
-                try{startIntentSenderForResult(result.getPendingIntent().getIntentSender(),AUTH_REQUEST,null,0,0,0);}
+                try{
+                    if(result.getPendingIntent()==null)throw new IllegalStateException("Google не повернув PendingIntent для авторизації.");
+                    startIntentSenderForResult(result.getPendingIntent().getIntentSender(),AUTH_REQUEST,null,0,0,0);
+                }
                 catch(Exception e){status("Не вдалося відкрити авторизацію: "+e.getMessage());}
             }else acceptAuthorization(result);
         }).addOnFailureListener(e->status("Помилка Google OAuth: "+e.getMessage()+". Перевір Google Play services та налаштування OAuth у Google Cloud."));
@@ -213,7 +198,7 @@ public class MainActivity extends Activity {
         final String email=googleAccountEmail;
         googleLoggedOut=true;
         clearLocalGoogleSession();
-        subscribedChannelIds.clear();subscriptionIds.clear();
+        subscribedChannelIds.clear();
         getSharedPreferences(PREF,0).edit().remove("subscribed_channel_ids").putBoolean("oauth_connected",false).apply();
         if(accountButton!=null)accountButton.setText("Увійти");
         if(list!=null)list.removeAllViews();
@@ -248,9 +233,9 @@ public class MainActivity extends Activity {
                 if(items!=null)for(int i=0;i<items.length();i++){
                     JSONObject item=items.getJSONObject(i),sn=item.optJSONObject("snippet");if(sn==null)continue;
                     JSONObject rid=sn.optJSONObject("resourceId");if(rid==null)continue;
-                    Channel c=new Channel();c.subscriptionId=item.optString("id");c.id=rid.optString("channelId");c.title=sn.optString("title");
+                    Channel c=new Channel();c.id=rid.optString("channelId");c.title=sn.optString("title");
                     JSONObject th=sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");c.thumb=medium==null?"":medium.optString("url");
-                    if(!c.id.isEmpty()){channels.add(c);subscribedChannelIds.add(c.id);subscriptionIds.put(c.id,c.subscriptionId);}
+                    if(!c.id.isEmpty()){channels.add(c);subscribedChannelIds.add(c.id);}
                 }
                 pageToken=data.optString("nextPageToken","");
             }while(!pageToken.isEmpty());
@@ -280,7 +265,7 @@ public class MainActivity extends Activity {
     private void unsubscribe(Channel channel){
         Iterator<Channel> iterator=localChannels.iterator();
         while(iterator.hasNext())if(iterator.next().id.equals(channel.id))iterator.remove();
-        subscribedChannelIds.remove(channel.id);subscriptionIds.remove(channel.id);
+        subscribedChannelIds.remove(channel.id);
         saveLocalChannels();
         getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
         renderChannels(localChannels);
@@ -369,7 +354,7 @@ public class MainActivity extends Activity {
                 JSONObject details=getJson("https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id="+enc(ids.toString())+"&key="+enc(apiKey),false);
                 JSONArray arr=details.optJSONArray("items");HashMap<String,Integer> durations=new HashMap<>();
                 if(arr!=null)for(int i=0;i<arr.length();i++){JSONObject x=arr.getJSONObject(i),cd=x.optJSONObject("contentDetails");durations.put(x.optString("id"),cd==null?0:durationSeconds(cd.optString("duration")));}
-                for(Video v:vids)v.duration=durations.containsKey(v.id)?durations.get(v.id):0;
+                for(Video v:vids){Integer duration=durations.get(v.id);v.duration=duration==null?0:duration;}
             }
             Iterator<Video> it=vids.iterator();while(it.hasNext()){Video v=it.next();boolean shortByTime=maxShortSeconds>0&&v.duration>0&&v.duration<=maxShortSeconds;String desc=(v.title+" "+v.description).toLowerCase(Locale.ROOT);boolean shortByTag=filterHashtag&&(desc.contains("#shorts")||desc.contains("#short"));if(shortByTime||shortByTag)it.remove();}
             JSONObject pageInfo=data==null?null:data.optJSONObject("pageInfo");
@@ -501,5 +486,5 @@ public class MainActivity extends Activity {
     }
     private void loadImage(String url,ImageView view){executor.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(10000);Bitmap b=android.graphics.BitmapFactory.decodeStream(c.getInputStream());c.disconnect();handler.post(()->view.setImageBitmap(b));}catch(Exception ignored){}});}
     static class Video{String id,title,description,channel,channelId,thumb;int duration;}
-    static class Channel{String id,title,thumb,subscriptionId;}
+    static class Channel{String id,title,thumb;}
 }
