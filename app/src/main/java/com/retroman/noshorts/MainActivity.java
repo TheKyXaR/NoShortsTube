@@ -33,8 +33,6 @@ public class MainActivity extends Activity {
     private EditText searchBox;
     private Switch channelSearchSwitch;
     private final ArrayList<Channel> localChannels=new ArrayList<>();
-    private ArrayList<Channel> visibleChannels=new ArrayList<>();
-    private String channelSort="name_asc";
     private String apiKey="", accessToken="", pendingAction="", googleAccountEmail="";
     private String pendingChannelId="";
     private int maxShortSeconds=180;
@@ -255,9 +253,6 @@ public class MainActivity extends Activity {
                 }
                 pageToken=data.optString("nextPageToken","");
             }while(!pageToken.isEmpty());
-            enrichChannelStats(channels);
-            long now=System.currentTimeMillis();
-            for(Channel c:channels){for(Channel old:localChannels)if(old.id.equals(c.id)){c.addedAt=old.addedAt;break;}if(c.addedAt==0)c.addedAt=now;}
             localChannels.clear();localChannels.addAll(channels);saveLocalChannels();
             subscribedChannelIds.clear();for(Channel c:channels)subscribedChannelIds.add(c.id);
             getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
@@ -266,21 +261,11 @@ public class MainActivity extends Activity {
     }
 
     private void renderChannels(ArrayList<Channel> channels){
-        currentMode="subscriptions";visibleChannels=new ArrayList<>(channels);
+        currentMode="subscriptions";
         list.removeAllViews();if(channels.isEmpty()){status("Список каналів порожній. Натисни синхронізацію в налаштуваннях.");return;}
-        sortChannels(channels);
         LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER_VERTICAL);tools.setPadding(dp(12),dp(8),dp(12),dp(8));
         TextView heading=text("Мої підписки · "+channels.size(),18,primaryText,true);tools.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        Spinner sorter=new Spinner(this);
-        String[] sortLabels={"А → Я","Я → А","Більше підписників","Менше підписників","Нещодавно додані","Давно додані"};
-        String[] sortValues={"name_asc","name_desc","subs_desc","subs_asc","newest","oldest"};
-        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,sortLabels);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);sorter.setAdapter(adapter);
-        int selected=0;for(int i=0;i<sortValues.length;i++)if(sortValues[i].equals(channelSort))selected=i;sorter.setSelection(selected,false);
-        sorter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
-            public void onNothingSelected(android.widget.AdapterView<?> parent){}
-            public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){if(!channelSort.equals(sortValues[position])){channelSort=sortValues[position];renderChannels(visibleChannels);}}
-        });
-        tools.addView(sorter,new LinearLayout.LayoutParams(dp(170),dp(48)));list.addView(tools);
+        list.addView(tools);
         for(Channel c:channels){
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(10),dp(14),dp(10));row.setBackgroundColor(surfaceBg);
             ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);icon.setBackground(bg(chipBg,30));row.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));if(!c.thumb.isEmpty())loadImage(c.thumb,icon);
@@ -288,18 +273,6 @@ public class MainActivity extends Activity {
             TextView remove=text("Відписатися",12,0xffd32f2f,true);remove.setPadding(dp(10),dp(8),dp(10),dp(8));remove.setBackground(bg(chipBg,16));row.addView(remove);
             row.setOnClickListener(v->loadChannel(c.id,c.title));remove.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Відписатися?").setMessage("Скасувати підписку на канал «"+c.title+"»?").setNegativeButton("Скасувати",null).setPositiveButton("Відписатися",(d,w)->unsubscribe(c)).show());
             list.addView(row);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
-        }
-    }
-
-    private void sortChannels(ArrayList<Channel> channels){
-        Comparator<Channel> byName=(a,b)->a.title.compareToIgnoreCase(b.title);
-        switch(channelSort){
-            case "name_desc":channels.sort(byName.reversed());break;
-            case "subs_desc":channels.sort((a,b)->Long.compare(b.subscriberCount,a.subscriberCount));break;
-            case "subs_asc":channels.sort((a,b)->Long.compare(a.subscriberCount,b.subscriberCount));break;
-            case "newest":channels.sort((a,b)->Long.compare(b.addedAt,a.addedAt));break;
-            case "oldest":channels.sort((a,b)->Long.compare(a.addedAt,b.addedAt));break;
-            default:channels.sort(byName);break;
         }
     }
 
@@ -519,21 +492,13 @@ public class MainActivity extends Activity {
         for(Channel c:localChannels)if(q.isEmpty()||c.title.toLowerCase(Locale.ROOT).contains(q))filtered.add(c);
         renderChannels(filtered);
     }
-    private void enrichChannelStats(ArrayList<Channel> channels)throws Exception{
-        for(int start=0;start<channels.size();start+=50){
-            StringBuilder ids=new StringBuilder();for(int i=start;i<Math.min(start+50,channels.size());i++){if(ids.length()>0)ids.append(",");ids.append(channels.get(i).id);}
-            JSONObject data=getJson("https://www.googleapis.com/youtube/v3/channels?part=statistics&id="+enc(ids.toString())+"&key="+enc(apiKey),false);
-            JSONArray items=data.optJSONArray("items");if(items==null)continue;
-            for(int i=0;i<items.length();i++){JSONObject item=items.getJSONObject(i),stats=item.optJSONObject("statistics");String id=item.optString("id");long count=stats==null?0:stats.optLong("subscriberCount",0);for(Channel c:channels)if(c.id.equals(id)){c.subscriberCount=count;break;}}
-        }
-    }
-    private void saveLocalChannels(){try{JSONArray a=new JSONArray();for(Channel c:localChannels){JSONObject o=new JSONObject();o.put("id",c.id);o.put("title",c.title);o.put("thumb",c.thumb==null?"":c.thumb);o.put("subscriberCount",c.subscriberCount);o.put("addedAt",c.addedAt);a.put(o);}getSharedPreferences(PREF,0).edit().putString("local_channels",a.toString()).apply();}catch(Exception ignored){}}
-    private void loadLocalChannels(){try{JSONArray a=new JSONArray(getSharedPreferences(PREF,0).getString("local_channels","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);Channel c=new Channel();c.id=o.optString("id");c.title=o.optString("title");c.thumb=o.optString("thumb");c.subscriberCount=o.optLong("subscriberCount",0);c.addedAt=o.optLong("addedAt",0);if(!c.id.isEmpty())localChannels.add(c);}}catch(Exception ignored){}}
+    private void saveLocalChannels(){try{JSONArray a=new JSONArray();for(Channel c:localChannels){JSONObject o=new JSONObject();o.put("id",c.id);o.put("title",c.title);o.put("thumb",c.thumb==null?"":c.thumb);a.put(o);}getSharedPreferences(PREF,0).edit().putString("local_channels",a.toString()).apply();}catch(Exception ignored){}}
+    private void loadLocalChannels(){try{JSONArray a=new JSONArray(getSharedPreferences(PREF,0).getString("local_channels","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);Channel c=new Channel();c.id=o.optString("id");c.title=o.optString("title");c.thumb=o.optString("thumb");if(!c.id.isEmpty())localChannels.add(c);}}catch(Exception ignored){}}
     @Override public void onBackPressed(){
         if(!"subscriptions".equals(currentMode)){renderChannels(localChannels);return;}
         super.onBackPressed();
     }
     private void loadImage(String url,ImageView view){executor.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(10000);Bitmap b=android.graphics.BitmapFactory.decodeStream(c.getInputStream());c.disconnect();handler.post(()->view.setImageBitmap(b));}catch(Exception ignored){}});}
     static class Video{String id,title,description,channel,channelId,thumb;int duration;}
-    static class Channel{String id,title,thumb,subscriptionId;long subscriberCount=0,addedAt=0;}
+    static class Channel{String id,title,thumb,subscriptionId;}
 }
