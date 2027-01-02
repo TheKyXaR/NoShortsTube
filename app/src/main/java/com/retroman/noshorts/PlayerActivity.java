@@ -1,6 +1,7 @@
 package com.retroman.noshorts;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -66,8 +67,27 @@ public class PlayerActivity extends Activity {
         }
         if(videoTitle==null)videoTitle="";
         if(channelTitle==null)channelTitle="";
+        saveLocalHistory();
         buildPlayerPage();
         loadRecommendations();
+    }
+
+    private void saveLocalHistory(){
+        try{
+            android.content.SharedPreferences prefs=getSharedPreferences(PREF,0);
+            JSONArray old=new JSONArray(prefs.getString("local_watch_history","[]"));
+            JSONArray updated=new JSONArray();
+            JSONObject current=new JSONObject();
+            current.put("id",videoId);current.put("title",videoTitle);current.put("channel",channelTitle);
+            current.put("thumb",getIntent().getStringExtra("thumb")==null?"":getIntent().getStringExtra("thumb"));
+            current.put("channelId",getIntent().getStringExtra("channelId")==null?"":getIntent().getStringExtra("channelId"));
+            updated.put(current);
+            for(int i=0;i<old.length()&&updated.length()<100;i++){
+                JSONObject item=old.optJSONObject(i);
+                if(item!=null&&!videoId.equals(item.optString("id")))updated.put(item);
+            }
+            prefs.edit().putString("local_watch_history",updated.toString()).apply();
+        }catch(Exception ignored){}
     }
 
     private int dp(float value){
@@ -101,6 +121,20 @@ public class PlayerActivity extends Activity {
         webView=new WebView(this);
         playerFrame.addView(webView,new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView rotateButton=label("↻",24,Color.WHITE,true);
+        rotateButton.setGravity(Gravity.CENTER);
+        rotateButton.setBackgroundColor(0x99000000);
+        FrameLayout.LayoutParams rotateParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.END);
+        rotateParams.setMargins(0,dp(8),dp(8),0);
+        playerFrame.addView(rotateButton,rotateParams);
+        rotateButton.setOnClickListener(v->{
+            int current=getResources().getConfiguration().orientation;
+            if(current==android.content.res.Configuration.ORIENTATION_LANDSCAPE){
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            }else{
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            }
+        });
         WebSettings settings=webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
