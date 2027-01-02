@@ -12,6 +12,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.text.Editable;
+import android.text.TextWatcher;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
@@ -30,7 +32,8 @@ public class MainActivity extends Activity {
     private static final String SCOPE_YOUTUBE="https://www.googleapis.com/auth/youtube.force-ssl";
     private static final int AUTH_REQUEST=701;
     private LinearLayout root, list;
-    private EditText searchBox;
+    private AutoCompleteTextView searchBox;
+    private Runnable searchSuggestionTask;
     private Switch channelSearchSwitch;
     private final ArrayList<Channel> localChannels=new ArrayList<>();
     private String apiKey="", accessToken="", pendingAction="", googleAccountEmail="";
@@ -84,13 +87,25 @@ public class MainActivity extends Activity {
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(16),dp(10),dp(12),dp(10));bar.setBackgroundColor(surfaceBg);
         TextView logo=text("▶ NoShorts",22,0xffd32f2f,true);bar.addView(logo,new LinearLayout.LayoutParams(0,dp(42),1));logo.setOnClickListener(v->openSubscriptionsHome());
         TextView account=text(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false)?"Google ✓":"Увійти",14,primaryText,true);account.setGravity(Gravity.CENTER);account.setOnClickListener(v->{if(getSharedPreferences(PREF,0).getBoolean("oauth_connected",false))new AlertDialog.Builder(this).setTitle("Google").setMessage(googleAccountEmail.isEmpty()?"Підключений Google-акаунт":"Підключено: "+googleAccountEmail).setNegativeButton("Закрити",null).setPositiveButton("Вийти",(d,w)->logoutGoogle(account)).show();else authorize("signin");});bar.addView(account,new LinearLayout.LayoutParams(dp(76),dp(42)));
-        TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
+        TextView history=text("◷",24,primaryText,true);history.setGravity(Gravity.CENTER);history.setOnClickListener(v->showLocalHistory());bar.addView(history,new LinearLayout.LayoutParams(dp(38),dp(42)));TextView settings=text("⚙",25,primaryText,true);settings.setGravity(Gravity.CENTER);settings.setOnClickListener(v->showSetup());bar.addView(settings,new LinearLayout.LayoutParams(dp(42),dp(42)));root.addView(bar);
         LinearLayout search=new LinearLayout(this);search.setPadding(dp(12),dp(5),dp(12),dp(10));search.setGravity(Gravity.CENTER_VERTICAL);search.setBackgroundColor(surfaceBg);
-        searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
+        searchBox=new AutoCompleteTextView(this);searchBox.setSingleLine(true);searchBox.setThreshold(2);searchBox.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new ArrayList<>()));searchBox.setTextSize(15);searchBox.setTextColor(primaryText);searchBox.setHintTextColor(secondaryText);searchBox.setHint("Пошук на YouTube");searchBox.setPadding(dp(14),0,dp(10),0);searchBox.setBackground(bg(inputBg,24));search.addView(searchBox,new LinearLayout.LayoutParams(0,dp(44),1));
         TextView go=text("⌕",28,primaryText,true);go.setGravity(Gravity.CENTER);go.setOnClickListener(v->search());search.addView(go,new LinearLayout.LayoutParams(dp(42),dp(44)));
         channelSearchSwitch=new Switch(this);channelSearchSwitch.setText("Канали");channelSearchSwitch.setTextSize(11);channelSearchSwitch.setTextColor(primaryText);search.addView(channelSearchSwitch,new LinearLayout.LayoutParams(-2,dp(44)));
         channelSearchSwitch.setOnCheckedChangeListener((button,checked)->{searchBox.setHint(checked?"Пошук у моїх каналах":"Пошук на YouTube");if(checked)filterLocalChannels(searchBox.getText().toString());});
-        searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});root.addView(search);
+        searchBox.setOnEditorActionListener((v,a,e)->{search();return true;});
+        searchBox.addTextChangedListener(new TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence value,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence value,int start,int before,int count){
+                if(searchSuggestionTask!=null)handler.removeCallbacks(searchSuggestionTask);
+                String query=value.toString().trim();
+                if(query.length()<2||channelSearchSwitch.isChecked())return;
+                searchSuggestionTask=()->loadSearchSuggestions(query);
+                handler.postDelayed(searchSuggestionTask,350);
+            }
+            @Override public void afterTextChanged(Editable value){}
+        });
+        root.addView(search);
         ScrollView sv=new ScrollView(this);sv.setFillViewport(true);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setBackgroundColor(pageBg);list.setPadding(0,dp(4),0,dp(24));sv.addView(list);root.addView(sv,new LinearLayout.LayoutParams(-1,0,1));
     }
 
@@ -114,7 +129,34 @@ public class MainActivity extends Activity {
     }
 
     private void search(){String q=searchBox.getText().toString().trim();if(!q.isEmpty()){((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(searchBox.getWindowToken(),0);if(channelSearchSwitch!=null&&channelSearchSwitch.isChecked())filterLocalChannels(q);else searchFor(q);}}
-    private void searchFor(String q){requestVideos("search",q,null);}
+    private void searchFor(String q){searchBox.dismissDropDown();requestVideos("search",q,null);}
+    private void loadSearchSuggestions(String query){
+        executor.execute(()->{
+            try{
+                String address="https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q="+enc(query);
+                HttpURLConnection connection=(HttpURLConnection)new URL(address).openConnection();
+                connection.setConnectTimeout(5000);connection.setReadTimeout(5000);
+                try{
+                    ByteArrayOutputStream output=new ByteArrayOutputStream();
+                    InputStream stream=connection.getInputStream();byte[] buffer=new byte[2048];int count;
+                    while((count=stream.read(buffer))>0)output.write(buffer,0,count);
+                    JSONArray response=new JSONArray(output.toString("UTF-8"));
+                    JSONArray suggestions=response.optJSONArray(1);
+                    ArrayList<String> values=new ArrayList<>();
+                    if(suggestions!=null)for(int i=0;i<suggestions.length();i++){
+                        String value=suggestions.optString(i);
+                        if(!value.isEmpty())values.add(value);
+                    }
+                    handler.post(()->{
+                        if(!query.equals(searchBox.getText().toString().trim()))return;
+                        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,values);
+                        searchBox.setAdapter(adapter);
+                        if(!values.isEmpty()&&searchBox.hasFocus())searchBox.showDropDown();
+                    });
+                }finally{connection.disconnect();}
+            }catch(Exception ignored){}
+        });
+    }
     private void loadPopular(){loadPopular(null);}
     private void loadPopular(String categoryId){selectedCategoryId=categoryId;popularFeed.clear();popularFeedLoaded=false;requestVideos("popular","",null);}
     private void loadChannel(String channelId,String title){uploadsPlaylistId="";requestVideos("channel",title,channelId);}
@@ -221,6 +263,35 @@ public class MainActivity extends Activity {
     }
 
     private void openSubscriptionsHome(){renderChannels(localChannels);}
+    private void showLocalHistory(){
+        ArrayList<Video> history=new ArrayList<>();
+        try{
+            JSONArray array=new JSONArray(getSharedPreferences(PREF,0).getString("local_watch_history","[]"));
+            for(int i=0;i<array.length();i++){
+                JSONObject item=array.getJSONObject(i);Video video=new Video();
+                video.id=item.optString("id");video.title=item.optString("title");video.channel=item.optString("channel");
+                video.thumb=item.optString("thumb");video.channelId=item.optString("channelId");
+                if(!video.id.isEmpty())history.add(video);
+            }
+        }catch(Exception ignored){}
+        currentMode="history";list.removeAllViews();
+        TextView heading=text("Історія переглядів · "+history.size(),18,primaryText,true);
+        heading.setPadding(dp(14),dp(12),dp(14),dp(10));list.addView(heading);
+        if(history.isEmpty()){status("Історія переглядів порожня.");return;}
+        for(Video video:history){
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(8),dp(12),dp(8));
+            ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            row.addView(image,new LinearLayout.LayoutParams(dp(120),dp(68)));
+            if(!video.thumb.isEmpty())loadImage(video.thumb,image);
+            TextView title=text(video.title,14,primaryText,true);title.setPadding(dp(10),0,0,0);
+            row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            row.setOnClickListener(v->{Intent intent=new Intent(this,PlayerActivity.class);intent.putExtra("videoId",video.id);intent.putExtra("videoTitle",video.title);intent.putExtra("channelTitle",video.channel);intent.putExtra("apiKey",apiKey);startActivity(intent);});
+            list.addView(row);
+        }
+        TextView clear=text("Очистити історію",13,0xffd32f2f,true);clear.setGravity(Gravity.CENTER);clear.setPadding(0,dp(16),0,dp(16));
+        clear.setOnClickListener(v->{getSharedPreferences(PREF,0).edit().remove("local_watch_history").apply();showLocalHistory();});
+        list.addView(clear);
+    }
 
     private void loadSubscriptions(){renderChannels(localChannels);}
     private void fetchSubscriptions(){
