@@ -341,8 +341,46 @@ public class MainActivity extends Activity {
             localChannels.clear();localChannels.addAll(channels);saveLocalChannels();
             subscribedChannelIds.clear();for(Channel c:channels)subscribedChannelIds.add(c.id);
             getSharedPreferences(PREF,0).edit().putStringSet("subscribed_channel_ids",new HashSet<>(subscribedChannelIds)).apply();
+            refreshNewVideoCounts(channels);
             handler.post(()->renderChannels(channels));
         }catch(Exception e){handler.post(()->status("Не вдалося завантажити підписки: "+e.getMessage()));}});
+    }
+
+    private void refreshNewVideoCounts(ArrayList<Channel> channels){
+        if(channels.isEmpty())return;
+        try{
+            StringBuilder channelIds=new StringBuilder();
+            for(Channel channel:channels){if(channelIds.length()>0)channelIds.append(",");channelIds.append(enc(channel.id));}
+            JSONObject channelData=getJson("https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id="+channelIds+"&key="+enc(apiKey),false);
+            JSONArray channelItems=channelData.optJSONArray("items");
+            if(channelItems==null)return;
+            HashMap<String,String> uploads=new HashMap<>();
+            for(int i=0;i<channelItems.length();i++){
+                JSONObject item=channelItems.getJSONObject(i),content=item.optJSONObject("contentDetails");
+                JSONObject related=content==null?null:content.optJSONObject("relatedPlaylists");
+                if(related!=null)uploads.put(item.optString("id"),related.optString("uploads"));
+            }
+            android.content.SharedPreferences prefs=getSharedPreferences(PREF,0);
+            for(Channel channel:channels){
+                String playlistId=uploads.get(channel.id);if(playlistId==null||playlistId.isEmpty())continue;
+                JSONObject data=getJson("https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId="+enc(playlistId)+"&maxResults=50&key="+enc(apiKey),false);
+                JSONArray items=data.optJSONArray("items");if(items==null)continue;
+                String key="known_uploads_"+channel.id;
+                HashSet<String> known=new HashSet<>();
+                try{JSONArray saved=new JSONArray(prefs.getString(key,"[]"));for(int i=0;i<saved.length();i++)known.add(saved.optString(i));}catch(Exception ignored){}
+                ArrayList<String> latest=new ArrayList<>();int newlyFound=0;boolean hadBaseline=!known.isEmpty();
+                for(int i=0;i<items.length();i++){
+                    JSONObject item=items.getJSONObject(i),details=item.optJSONObject("contentDetails");
+                    String id=details==null?"":details.optString("videoId");
+                    if(id.isEmpty())continue;
+                    latest.add(id);
+                    if(!known.contains(id)&&hadBaseline)newlyFound++;
+                }
+                int previous=prefs.getInt("new_video_count_"+channel.id,0);
+                JSONArray savedLatest=new JSONArray();for(String id:latest)savedLatest.put(id);
+                prefs.edit().putString(key,savedLatest.toString()).putInt("new_video_count_"+channel.id,previous+newlyFound).apply();
+            }
+        }catch(Exception e){android.util.Log.w("NoShorts","Не вдалося перевірити нові відео",e);}
     }
 
     private void renderChannels(ArrayList<Channel> channels){
@@ -353,10 +391,21 @@ public class MainActivity extends Activity {
         list.addView(tools);
         for(Channel c:channels){
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(14),dp(10),dp(14),dp(10));row.setBackgroundColor(surfaceBg);
-            ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);icon.setBackground(bg(chipBg,30));row.addView(icon,new LinearLayout.LayoutParams(dp(52),dp(52)));if(!c.thumb.isEmpty())loadImage(c.thumb,icon);
+            FrameLayout avatarFrame=new FrameLayout(this);
+            ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);icon.setBackground(bg(chipBg,30));
+            avatarFrame.addView(icon,new FrameLayout.LayoutParams(dp(52),dp(52)));
+            int newCount=getSharedPreferences(PREF,0).getInt("new_video_count_"+c.id,0);
+            if(newCount>0){
+                TextView badge=text(newCount>99?"99+":String.valueOf(newCount),10,Color.WHITE,true);
+                badge.setGravity(Gravity.CENTER);badge.setBackground(bg(0xffe53935,20));
+                FrameLayout.LayoutParams badgeParams=new FrameLayout.LayoutParams(dp(25),dp(20),Gravity.BOTTOM|Gravity.END);
+                avatarFrame.addView(badge,badgeParams);
+            }
+            row.addView(avatarFrame,new LinearLayout.LayoutParams(dp(52),dp(52)));
+            if(!c.thumb.isEmpty())loadImage(c.thumb,icon);
             TextView title=text(c.title,15,primaryText,true);title.setPadding(dp(12),0,dp(8),0);row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
             TextView remove=text("Відписатися",12,0xffd32f2f,true);remove.setPadding(dp(10),dp(8),dp(10),dp(8));remove.setBackground(bg(chipBg,16));row.addView(remove);
-            row.setOnClickListener(v->loadChannel(c.id,c.title));remove.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Відписатися?").setMessage("Скасувати підписку на канал «"+c.title+"»?").setNegativeButton("Скасувати",null).setPositiveButton("Відписатися",(d,w)->unsubscribe(c)).show());
+            row.setOnClickListener(v->{getSharedPreferences(PREF,0).edit().putInt("new_video_count_"+c.id,0).apply();loadChannel(c.id,c.title);});remove.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Відписатися?").setMessage("Скасувати підписку на канал «"+c.title+"»?").setNegativeButton("Скасувати",null).setPositiveButton("Відписатися",(d,w)->unsubscribe(c)).show());
             list.addView(row);View line=new View(this);line.setBackgroundColor(dividerColor);list.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
         }
     }
