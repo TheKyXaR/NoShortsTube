@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private Runnable searchSuggestionTask;
     private Switch channelSearchSwitch;
     private final ArrayList<Channel> localChannels=new ArrayList<>();
+    private final ArrayList<Playlist> searchPlaylists=new ArrayList<>();
     private String apiKey="", accessToken="", pendingAction="", googleAccountEmail="";
     private String pendingChannelId="";
     private int maxShortSeconds=180;
@@ -263,6 +264,33 @@ public class MainActivity extends Activity {
     }
 
     private void openSubscriptionsHome(){renderChannels(localChannels);}
+    private void showChannelPlaylists(){
+        if(currentChannelId.isEmpty())return;
+        final String channelId=currentChannelId;status("Завантажую плейлисти каналу…");
+        executor.execute(()->{
+            try{
+                JSONObject data=getJson("https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&channelId="+enc(channelId)+"&maxResults=50&key="+enc(apiKey),false);
+                JSONArray items=data.optJSONArray("items");ArrayList<Playlist> playlists=new ArrayList<>();
+                if(items!=null)for(int i=0;i<items.length();i++){
+                    JSONObject item=items.getJSONObject(i),sn=item.optJSONObject("snippet");
+                    if(sn==null)continue;Playlist playlist=new Playlist();playlist.id=item.optString("id");playlist.title=sn.optString("title");
+                    JSONObject thumbs=sn.optJSONObject("thumbnails"),medium=thumbs==null?null:thumbs.optJSONObject("medium");
+                    playlist.thumb=medium==null?"":medium.optString("url");
+                    JSONObject details=item.optJSONObject("contentDetails");playlist.count=details==null?0:details.optInt("itemCount");
+                    if(!playlist.id.isEmpty())playlists.add(playlist);
+                }
+                handler.post(()->{
+                    list.removeAllViews();TextView heading=text("Плейлисти каналу · "+playlists.size(),18,primaryText,true);heading.setPadding(dp(14),dp(12),dp(14),dp(10));list.addView(heading);
+                    if(playlists.isEmpty()){status("Плейлистів не знайдено.");return;}
+                    for(Playlist playlist:playlists){
+                        TextView item=text("▣  "+playlist.title+"  ·  "+playlist.count+" відео",14,primaryText,true);
+                        item.setPadding(dp(14),dp(12),dp(14),dp(12));item.setOnClickListener(v->requestVideos("playlist",playlist.title,playlist.id));list.addView(item);
+                    }
+                });
+            }catch(Exception e){handler.post(()->status("Не вдалося завантажити плейлисти: "+e.getMessage()));}
+        });
+    }
+
     private void showLocalHistory(){
         ArrayList<Video> history=new ArrayList<>();
         try{
@@ -363,8 +391,10 @@ public class MainActivity extends Activity {
                 if(uploadsPlaylistId.isEmpty())throw new IOException("YouTube не повернув плейлист завантажень каналу.");
             }
             base="https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId="+enc(uploadsPlaylistId)+"&maxResults=10&key="+enc(apiKey);
+        }else if(mode.equals("playlist")){
+            base="https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId="+enc(channelId)+"&maxResults=10&key="+enc(apiKey);
         }else{
-            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q="+enc(query)+"&key="+enc(apiKey);
+            base="https://www.googleapis.com/youtube/v3/search?part=snippet&type=video,playlist&maxResults=10&q="+enc(query)+"&key="+enc(apiKey);
         }
         return base+(pageToken==null||pageToken.isEmpty()?"":"&pageToken="+enc(pageToken));
     }
@@ -412,9 +442,15 @@ public class MainActivity extends Activity {
                 next=data.optString("nextPageToken","");
                 if(p<targetPage){if(next.isEmpty())throw new IOException("Сторінки "+targetPage+" не існує.");token=next;}
             }
-            JSONArray raw=data==null?null:data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();StringBuilder ids=new StringBuilder();
+            JSONArray raw=data==null?null:data.optJSONArray("items");ArrayList<Video> vids=new ArrayList<>();if("search".equals(mode))searchPlaylists.clear();StringBuilder ids=new StringBuilder();
             if(raw!=null)for(int i=0;i<raw.length();i++){
-                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");JSONObject sn0=x.optJSONObject("snippet");JSONObject rid0=sn0==null?null:sn0.optJSONObject("resourceId");String id=mode.equals("popular")?x.optString("id"):mode.equals("channel")?(rid0==null?"":rid0.optString("videoId")):idObj==null?"":idObj.optString("videoId");
+                JSONObject x=raw.getJSONObject(i),idObj=x.optJSONObject("id");JSONObject sn0=x.optJSONObject("snippet");JSONObject rid0=sn0==null?null:sn0.optJSONObject("resourceId");
+                if("search".equals(mode)&&idObj!=null&&!idObj.optString("playlistId").isEmpty()){
+                    Playlist playlist=new Playlist();playlist.id=idObj.optString("playlistId");playlist.title=sn0==null?"Плейлист":sn0.optString("title");
+                    JSONObject thumbs=sn0==null?null:sn0.optJSONObject("thumbnails"),medium=thumbs==null?null:thumbs.optJSONObject("medium");
+                    playlist.thumb=medium==null?"":medium.optString("url");searchPlaylists.add(playlist);continue;
+                }
+                String id=mode.equals("popular")?x.optString("id"):(mode.equals("channel")||mode.equals("playlist"))?(rid0==null?"":rid0.optString("videoId")):idObj==null?"":idObj.optString("videoId");
                 if(id.isEmpty())continue;ids.append(ids.length()==0?"":",").append(id);
                 Video v=new Video();v.id=id;JSONObject sn=x.optJSONObject("snippet");v.title=sn==null?"":sn.optString("title");v.description=sn==null?"":sn.optString("description");v.channel=sn==null?"":sn.optString("channelTitle");v.channelId=sn==null?"":sn.optString("channelId");
                 JSONObject th=sn==null?null:sn.optJSONObject("thumbnails");JSONObject medium=th==null?null:th.optJSONObject("medium");v.thumb=medium==null?"":medium.optString("url");
@@ -520,7 +556,23 @@ public class MainActivity extends Activity {
 
     private void render(ArrayList<Video> videos){
         list.removeAllViews();
-        if("channel".equals(currentMode)){TextView reset=text("↻ Оновити відео каналу",14,primaryText,true);reset.setGravity(Gravity.CENTER);reset.setPadding(dp(12),dp(10),dp(12),dp(10));reset.setOnClickListener(v->{uploadsPlaylistId="";requestVideos("channel",currentQuery,currentChannelId);});list.addView(reset);}
+        if("channel".equals(currentMode)){
+            LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);
+            TextView reset=text("↻ Відео",14,primaryText,true);reset.setPadding(dp(12),dp(10),dp(12),dp(10));
+            reset.setOnClickListener(v->{uploadsPlaylistId="";requestVideos("channel",currentQuery,currentChannelId);});
+            TextView playlists=text("Плейлисти каналу",14,primaryText,true);playlists.setPadding(dp(12),dp(10),dp(12),dp(10));
+            playlists.setOnClickListener(v->showChannelPlaylists());actions.addView(reset);actions.addView(playlists);list.addView(actions);
+        }
+        if("search".equals(currentMode)&&!searchPlaylists.isEmpty()){
+            TextView heading=text("Плейлисти в результатах пошуку",17,primaryText,true);heading.setPadding(dp(14),dp(12),dp(14),dp(6));list.addView(heading);
+            for(Playlist playlist:searchPlaylists){
+                TextView item=text("▣  "+playlist.title,14,primaryText,true);item.setPadding(dp(14),dp(10),dp(14),dp(10));
+                item.setOnClickListener(v->requestVideos("playlist",playlist.title,playlist.id));list.addView(item);
+            }
+        }
+        if("playlist".equals(currentMode)){
+            TextView heading=text("Плейлист: "+currentQuery,16,primaryText,true);heading.setPadding(dp(14),dp(10),dp(14),dp(10));list.addView(heading);
+        }
         if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Перевір фільтр тривалості та #Shorts у налаштуваннях.");renderPageControls();return;}
         for(Video v:videos){
             LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setBackgroundColor(surfaceBg);card.setPadding(dp(12),dp(8),dp(12),dp(14));
@@ -557,5 +609,6 @@ public class MainActivity extends Activity {
     }
     private void loadImage(String url,ImageView view){executor.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(10000);Bitmap b=android.graphics.BitmapFactory.decodeStream(c.getInputStream());c.disconnect();handler.post(()->view.setImageBitmap(b));}catch(Exception ignored){}});}
     static class Video{String id,title,description,channel,channelId,thumb;int duration;}
+    static class Playlist{String id,title,thumb;int count;}
     static class Channel{String id,title,thumb;}
 }
