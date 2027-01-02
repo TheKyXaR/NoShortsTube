@@ -623,7 +623,10 @@ public class MainActivity extends Activity {
         if("playlist".equals(currentMode)){
             TextView heading=text("Плейлист: "+currentQuery,16,primaryText,true);heading.setPadding(dp(14),dp(10),dp(14),dp(10));list.addView(heading);
         }
-        if(videos.isEmpty()){status("Відео не знайдено або всі результати відфільтровано. Перевір фільтр тривалості та #Shorts у налаштуваннях.");renderPageControls();return;}
+        if(videos.isEmpty()){
+            if(!("search".equals(currentMode)&&!searchPlaylists.isEmpty()))status("Відео не знайдено або всі результати відфільтровано. Перевір фільтр тривалості та #Shorts у налаштуваннях.");
+            renderPageControls();return;
+        }
         for(Video v:videos){
             LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setBackgroundColor(surfaceBg);card.setPadding(dp(12),dp(8),dp(12),dp(14));
             FrameLayout thumbFrame=new FrameLayout(this);thumbFrame.setBackground(bg(chipBg,12));
