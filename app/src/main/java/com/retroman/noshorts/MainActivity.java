@@ -145,8 +145,9 @@ public class MainActivity extends Activity {
                     JSONArray suggestions=response.optJSONArray(1);
                     ArrayList<String> values=new ArrayList<>();
                     if(suggestions!=null)for(int i=0;i<suggestions.length();i++){
-                        String value=suggestions.optString(i);
-                        if(!value.isEmpty())values.add(value);
+                        Object suggestion=suggestions.opt(i);
+                        String value=suggestion instanceof JSONArray?((JSONArray)suggestion).optString(0):String.valueOf(suggestion);
+                        if(!value.isEmpty()&&!"null".equals(value))values.add(value);
                     }
                     handler.post(()->{
                         if(!query.equals(searchBox.getText().toString().trim()))return;
@@ -635,7 +636,7 @@ public class MainActivity extends Activity {
             LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
             TextView watch=text("Дивитися",13,primaryText,true);watch.setPadding(dp(12),dp(8),dp(16),dp(8));actions.addView(watch);
             TextView sub=null;if(!subscribedChannelIds.contains(v.channelId)){sub=text("Підписатися",13,0xffd32f2f,true);sub.setPadding(dp(12),dp(8),dp(12),dp(8));actions.addView(sub);}card.addView(actions);
-            View.OnClickListener play=view->{Intent i=new Intent(this,PlayerActivity.class);i.putExtra("videoId",v.id);i.putExtra("videoTitle",v.title);i.putExtra("channelTitle",v.channel);i.putExtra("apiKey",apiKey);startActivity(i);};
+            View.OnClickListener play=view->{Intent i=new Intent(this,PlayerActivity.class);i.putExtra("videoId",v.id);i.putExtra("videoTitle",v.title);i.putExtra("channelTitle",v.channel);i.putExtra("thumb",v.thumb);i.putExtra("channelId",v.channelId);i.putExtra("apiKey",apiKey);startActivity(i);};
             thumbFrame.setOnClickListener(play);title.setOnClickListener(play);watch.setOnClickListener(play);
             if(sub!=null){
                 final TextView subscribeButton=sub;
